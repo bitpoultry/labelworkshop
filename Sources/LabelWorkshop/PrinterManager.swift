@@ -132,7 +132,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     static func looksLikePrinter(_ name: String) -> Bool {
         let n = name.uppercased()
         if PrinterModel.current.nameHints.contains(where: { n.contains($0) }) || n.hasPrefix("MR.IN") { return true }
-        // Newer units advertise as e.g. Q199E5797220037
+        // Newer units advertise their serial number as the name: Q199 followed by letters and digits
         return n.range(of: #"^Q\d{3}[A-Z]\w{6,}$"#, options: .regularExpression) != nil
     }
 

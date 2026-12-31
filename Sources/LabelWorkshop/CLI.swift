@@ -255,7 +255,7 @@ enum CLI {
             guard let ctx = LabelRenderer.makeContext(width: side, height: side, gray: false) else { return true }
             let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
             ctx.addPath(CGPath(roundedRect: tile, cornerWidth: 185, cornerHeight: 185, transform: nil))
-            // A red tile with a spice jar and its label, drawn in a 200-unit design space (y down).
+            // A red tile with the label printer seen from the front, drawn in a 200-unit design space (y down).
             let unit = tile.width / 180
             let yDown = ctx.ctm.d < 0
             func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
@@ -278,29 +278,25 @@ enum CLI {
             }
             ctx.restoreGState()
             let dark = CGColor(red: 0.16, green: 0.16, blue: 0.16, alpha: 1)
-            // Lid
-            ctx.addPath(rounded(box(62, 52, 76, 20), 6))
-            ctx.setFillColor(dark)
-            ctx.fillPath()
-            // Glass
-            let glass = rounded(box(50, 78, 100, 80), 11)
-            ctx.addPath(glass)
-            ctx.setFillColor(gray: 1, alpha: 0.28)
-            ctx.fillPath()
-            ctx.addPath(glass)
-            ctx.setStrokeColor(gray: 1, alpha: 1)
-            ctx.setLineWidth(5 * unit)
-            ctx.strokePath()
-            // Label with two text lines
-            ctx.addPath(rounded(box(64, 98, 72, 40), 6))
-            ctx.setFillColor(gray: 1, alpha: 1)
-            ctx.fillPath()
-            ctx.addPath(rounded(box(74, 109, 52, 6), 3))
-            ctx.setFillColor(dark)
-            ctx.fillPath()
-            ctx.addPath(rounded(box(84, 122, 32, 5), 2.5))
-            ctx.setFillColor(CGColor(red: 0.16, green: 0.16, blue: 0.16, alpha: 0.55))
-            ctx.fillPath()
+            let accent = CGColor(red: 0.89, green: 0.34, blue: 0.24, alpha: 1)
+            func fill(_ rect: CGRect, radius: CGFloat, _ color: CGColor) {
+                ctx.addPath(rounded(rect, radius))
+                ctx.setFillColor(color)
+                ctx.fillPath()
+            }
+            let white = CGColor(gray: 1, alpha: 1)
+            // The label on its way up out of the printer, with two text lines
+            fill(box(66, 40, 68, 62), radius: 5, white)
+            fill(box(78, 54, 44, 6), radius: 3, dark)
+            fill(box(86, 67, 28, 5), radius: 2.5, CGColor(red: 0.16, green: 0.16, blue: 0.16, alpha: 0.55))
+            // The printer seen from the front: body, paper slot, button and indicator light
+            fill(box(44, 86, 112, 76), radius: 16, white)
+            fill(box(58, 86, 84, 7), radius: 3.5, dark)
+            ctx.setStrokeColor(dark)
+            ctx.setLineWidth(4 * unit)
+            ctx.strokeEllipse(in: box(119, 129, 14, 14))
+            ctx.setFillColor(accent)
+            ctx.fillEllipse(in: box(60, 132, 8, 8))
             if let img = ctx.makeImage() { writePNG(img, to: out) }
             return true
 
