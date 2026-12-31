@@ -251,9 +251,9 @@ enum SelfTest {
               calibrated.labelLeftMM(for: landscape) == calibrated.labelLeftMM(for: portrait)
                   && calibrated.offset(for: portrait).x == 1.25 && calibrated.offset(for: portrait).y == -0.5
                   && !PrintSettings().headMisses(landscape) && PrintSettings().headMisses(wide) && PrintSettings().headMisses(wide.rotated(true)))
-        check("50 mm paper starts at the left end of the head",
-              PrintSettings().totalOffset(for: LabelCatalog.round50).x == 2 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
-                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == 0)
+        check("50 mm paper has its own measured position",
+              PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.75 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
+                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -1.25)
         check("printable area of a rotated 50 mm paper is cut top and bottom",
               wide.rotated(true).printableRect == CGRect(x: 0, y: 1.5, width: 70, height: 47) && wide.printableRect == CGRect(x: 1.5, y: 0, width: 47, height: 70))
 

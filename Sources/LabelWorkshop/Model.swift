@@ -588,12 +588,12 @@ struct PrintSettings: Codable, Equatable {
     /// Built-in calibration in mm, measured on an M110 (Q199, firmware 2.2.6): the label's right edge lies
     /// about 0.5 mm beyond the head (clear round 40 mm and white 40 × 30 mm labels), and the label starts
     /// 1 mm after the print start in mark mode and at the print start in gap mode (white 40 × 30 mm).
-    /// Paper wider than the head (50 mm) fills the paper bay: its left edge lies at the left end of the
-    /// head, so the 2 mm the head cannot reach are along the right edge (round 50 mm labels).
-    /// Only the right-hand roll position is calibrated.
+    /// 50 mm paper lies against the same guide; a ruler print on round 50 mm labels put the label's centre
+    /// 23.5–24 mm from the left end of the head, a quarter of a millimetre right of where the 40 mm value
+    /// puts it. Only the right-hand roll position is calibrated.
     func baselineMM(for size: LabelSize) -> (x: Double, y: Double) {
         guard applyBaseline else { return (0, 0) }
-        let x = alignment == .right ? (size.paperWidthMM > 48 ? size.paperWidthMM - 48 : 0.5) : 0
+        let x = alignment == .right ? (size.paperWidthMM > 48 ? 0.75 : 0.5) : 0
         return (x, transparentLabels ? 1.0 : 0)
     }
     /// True when part of the paper lies outside the 48 mm print head.
