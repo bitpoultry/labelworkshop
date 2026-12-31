@@ -149,7 +149,7 @@ enum SpiceLibrary {
         s("Hjortetakksalt", "Baker's ammonia", "crystals", 5),
         // Blandinger
         s("Grillkrydder", "Grill seasoning", "flame", 6),
-        s("Piffikrydder", "All-purpose seasoning", "mortar", 6),
+        s("Allkrydder", "All-purpose seasoning", "mortar", 6),
         s("Potetkrydder", "Potato seasoning", "mortar", 6),
         s("Pommes frites-krydder", "French fry seasoning", "salt", 6),
         s("Kyllingkrydder", "Chicken seasoning", "drumstick", 6),

@@ -82,6 +82,10 @@ Requires an Apple Silicon Mac with macOS 13 or later.
 ./scripts/build_app.sh    # needs only the Xcode Command Line Tools
 ```
 
+## License
+
+[MIT](LICENSE)
+
 ---
 
 Label Workshop is an independent project. It is not affiliated with or endorsed by Phomemo; product

@@ -540,7 +540,7 @@ enum SelfTest {
                       "Enchiladakrydder", "Estragon", "Fajitakrydder", "Fennikelfrø", "Flaksalt", "Garam masala", "Gressløk", "Grillkrydder",
                       "Guacamolekrydder", "Guajillo", "Gurkemeie", "Himalayasalt", "Hvit pepper", "Hvitløkspepper", "Hvitløkspulver", "Hvitløksalt",
                       "Ingefær", "Kajennepepper", "Kanel", "Kardemomme", "Karri", "Karve", "Koriander", "Korianderfrø", "Laurbærblad", "Lettsalt",
-                      "Løkpulver", "Muskatnøtt", "Nellik", "Oregano", "Paprika", "Peppermix", "Persille", "Piffikrydder", "Pizzakrydder",
+                      "Løkpulver", "Muskatnøtt", "Nellik", "Oregano", "Paprika", "Peppermix", "Persille", "Allkrydder", "Pizzakrydder",
                       "Pommes frites-krydder", "Potetkrydder", "Provencekrydder", "Raitakrydder", "Rosmarin", "Salt", "Sitronpepper", "Sort pepper",
                       "Spisskummen", "Stjerneanis", "Sumak", "Tacokrydder", "Tandoori masala", "Timian", "Valmuefrø", "Vaniljestang"]
         let names = SpiceLibrary.all.map(\.name)
@@ -725,6 +725,19 @@ enum SelfTest {
               merged && later.allItems.count == count + 2 && asian?.items.last?.spice == "Furikake" && !later.allItems.contains { $0.spice == "Salt" }
                   && indian.map { later.categories[$0].items.map(\.spice) == ["Garam masala"] && later.categories[$0 - 1].builtIn == "Asiatisk" } == true
                   && later.knownBuiltIns?.contains("spice:Furikake") == true && later.upgrade() == false)
+
+        // A built-in spice that was replaced by one with another name: the old entry goes, the new one comes.
+        var replaced = Library.seeded()
+        if let c = replaced.categories.firstIndex(where: { $0.items.contains { $0.spice == "Allkrydder" } }),
+           let i = replaced.categories[c].items.firstIndex(where: { $0.spice == "Allkrydder" }) {
+            replaced.categories[c].items[i].spice = "A spice that is gone"
+        }
+        replaced.knownBuiltIns = replaced.knownBuiltIns?.filter { $0 != "spice:Allkrydder" }
+        let replacedCount = replaced.allItems.count
+        _ = replaced.upgrade()
+        check("a built-in spice that no longer exists is replaced by its successor",
+              replaced.allItems.count == replacedCount && !replaced.allItems.contains { $0.spice == "A spice that is gone" }
+                  && replaced.allItems.filter { $0.spice == "Allkrydder" }.count == 1 && replaced.upgrade() == false)
     }
 
     /// Writes a tiny two-row workbook using the system zip tool.

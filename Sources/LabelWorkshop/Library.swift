@@ -213,6 +213,12 @@ struct Library: Codable, Equatable {
             }
         }
 
+        // A built-in spice that no longer exists (taken out or replaced in a later version) leaves nothing
+        // to draw; its entry goes away, and the label that replaced it is added below like any new one.
+        for c in categories.indices {
+            categories[c].items.removeAll { $0.document == nil && $0.spice != nil && $0.builtInSpice == nil }
+        }
+
         var known = Set(knownBuiltIns ?? [])
         var oldHomes: [String: String] = [:]
         if fromVersion1 {
