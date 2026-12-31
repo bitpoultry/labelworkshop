@@ -588,10 +588,12 @@ struct PrintSettings: Codable, Equatable {
     /// Built-in calibration in mm, measured on an M110 (Q199, firmware 2.2.6): the label's right edge lies
     /// about 0.5 mm beyond the head (clear round 40 mm and white 40 × 30 mm labels), and the label starts
     /// 1 mm after the print start in mark mode and at the print start in gap mode (white 40 × 30 mm).
-    /// Only the right-hand roll position is calibrated.
-    var baselineMM: (x: Double, y: Double) {
+    /// Paper wider than the head (50 mm) lies about 1 mm further left: its right edge is about 0.5 mm
+    /// inside the head (round 50 mm labels). Only the right-hand roll position is calibrated.
+    func baselineMM(for size: LabelSize) -> (x: Double, y: Double) {
         guard applyBaseline else { return (0, 0) }
-        return (alignment == .right ? 0.5 : 0, transparentLabels ? 1.0 : 0)
+        let x = alignment == .right ? (size.paperWidthMM > 48 ? -0.5 : 0.5) : 0
+        return (x, transparentLabels ? 1.0 : 0)
     }
     /// True when part of the paper lies outside the 48 mm print head.
     func headMisses(_ size: LabelSize) -> Bool {
@@ -610,7 +612,8 @@ struct PrintSettings: Codable, Equatable {
     }
     func totalOffset(for size: LabelSize) -> (x: Double, y: Double) {
         let own = offset(for: size)
-        return (baselineMM.x + own.x, baselineMM.y + own.y)
+        let base = baselineMM(for: size)
+        return (base.x + own.x, base.y + own.y)
     }
     var rotate180: Bool = false
     /// Transparent die-cut labels have a printed mark on the liner; the gap sensor cannot see their
