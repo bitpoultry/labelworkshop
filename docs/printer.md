@@ -7,7 +7,7 @@
   received packet returns `01 01`. Data sent before this, or without waiting for credit, is dropped
   without an error. A finished print is reported with `1a 0f 0c`.
 - USB: the printer appears as `/dev/cu.usbmodem…`.
-- The print head has 384 dots (48 mm, 203 dpi). On 50 mm wide labels about 2.5 mm along the left edge
+- The print head has 384 dots (48 mm, 203 dpi). On 50 mm wide labels about 2 mm along the right edge
   cannot be printed; the preview marks that area in red.
 
 ### Calibration
@@ -15,7 +15,7 @@
 The M110 holds the roll against its right-hand guide, so the app positions every label width from the
 right edge of the head. The built-in calibration was measured with clear round
 40 mm labels: the label's right edge lies about 0.5 mm beyond the head, and the label starts 1 mm after
-the print start. 50 mm wide paper lies about 1 mm further left (round 50 mm labels). With that built in, the two offset fields in the print window are 0 when the print is
+the print start. 50 mm wide paper starts at the left end of the head (round 50 mm labels). With that built in, the two offset fields in the print window are 0 when the print is
 centred; they are only for fine adjustment and are stored per label size.
 
 Tested on paper: clear round 40 mm labels, white 40 × 30 mm labels and round 50 mm labels. Other sizes may need a fine

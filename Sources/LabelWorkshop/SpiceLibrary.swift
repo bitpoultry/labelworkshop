@@ -429,8 +429,8 @@ enum SpiceTemplates {
     }
 
     /// Full-head ruler pattern: read off which numbers land on the label edges to find the exact offsets.
-    static func rulers(heightMM: Double = 40) -> LabelDocument {
-        var doc = LabelDocument(title: calibrationTitle, size: LabelSize(name: tr("Linjal"), widthMM: 48, heightMM: heightMM, shape: .rectangle))
+    static func rulers(heightMM: Double = 40, widthMM: Double = 48) -> LabelDocument {
+        var doc = LabelDocument(title: calibrationTitle, size: LabelSize(name: tr("Linjal"), widthMM: widthMM, heightMM: heightMM, shape: .rectangle))
         func bar(_ x: Double, _ y: Double, _ w: Double, _ h: Double) {
             var el = LabelElement(kind: .shape, x: x, y: y, width: w, height: h)
             el.shape = .rectangle
@@ -445,17 +445,18 @@ enum SpiceTemplates {
             doc.elements.append(el)
         }
         let midY = heightMM / 2
-        bar(0, midY - 0.1, 48, 0.25)
-        for mm in 0...48 {
+        bar(0, midY - 0.1, widthMM, 0.25)
+        for mm in 0...Int(widthMM) {
             let long = mm % 5 == 0
             bar(Double(mm) - 0.06, midY - (long ? 2.2 : 1), 0.125, long ? 2.2 : 1)
             if long { number(mm, Double(mm) - 2, midY - 5) }
         }
-        bar(24 - 0.1, 0, 0.25, heightMM)
+        let midX = (widthMM / 2).rounded(.down)
+        bar(midX - 0.1, 0, 0.25, heightMM)
         for mm in 0...Int(heightMM) {
             let long = mm % 5 == 0
-            bar(24, Double(mm) - 0.06, long ? 2.2 : 1, 0.125)
-            if long && abs(Double(mm) - midY) > 3 { number(mm, 26.2, Double(mm) - 1.3) }
+            bar(midX, Double(mm) - 0.06, long ? 2.2 : 1, 0.125)
+            if long && abs(Double(mm) - midY) > 3 { number(mm, midX + 2.2, Double(mm) - 1.3) }
         }
         return doc
     }

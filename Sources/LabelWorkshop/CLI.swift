@@ -159,6 +159,12 @@ enum CLI {
             // The name is a Norwegian name, a name the spice had in an earlier version, or its English name.
             // Special names: "linjal" (ruler pattern across the whole head) and "kalibrering" (frame + cross).
             var settings = PrintSettings.load()
+            // --head-dots <n>: experiment with rows wider than the 384 dots the head is known to have.
+            if let dots = Int(value("--head-dots") ?? ""), dots % 8 == 0, (8...432).contains(dots) {
+                let base = PrinterModel.m110
+                PrinterModel.current = PrinterModel(id: base.id, name: base.name, dotsPerMM: base.dotsPerMM, headDots: dots,
+                                                    printableWidthMM: Double(dots) / Double(base.dotsPerMM), nameHints: base.nameHints)
+            }
             if let a = value("--align"), let alignment = HeadAlignment(rawValue: a) { settings.alignment = alignment }
             if let x = Double(value("--x") ?? "") { settings.xOffsetMM = x }
             if let y = Double(value("--y") ?? "") { settings.yOffsetMM = y }
@@ -168,7 +174,7 @@ enum CLI {
             if wanted == "calibration" { wanted = "kalibrering" }
             var doc: LabelDocument
             if wanted == "linjal" {
-                doc = SpiceTemplates.rulers(heightMM: size(named: value("--size")).heightMM)
+                doc = SpiceTemplates.rulers(heightMM: size(named: value("--size")).heightMM, widthMM: PrinterModel.current.headWidthMM)
                 settings.alignment = .center; settings.xOffsetMM = 0; settings.yOffsetMM = 0; settings.applyBaseline = false
             } else if wanted == "kalibrering" {
                 doc = SpiceTemplates.calibration(for: size(named: value("--size")))
