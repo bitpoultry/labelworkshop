@@ -168,6 +168,8 @@ enum CLI {
             if let a = value("--align"), let alignment = HeadAlignment(rawValue: a) { settings.alignment = alignment }
             if let x = Double(value("--x") ?? "") { settings.xOffsetMM = x }
             if let y = Double(value("--y") ?? "") { settings.yOffsetMM = y }
+            // --speed 1…5 and --hold <seconds> (stay alive after the print) are for timing tests.
+            if let speed = Int(value("--speed") ?? ""), (1...5).contains(speed) { settings.speed = speed }
             let style = SpiceStyle(rawValue: value("--style") ?? "classic") ?? .classic
             var wanted = args.count > 2 ? args[2].lowercased() : ""
             if wanted == "ruler" { wanted = "linjal" }
@@ -245,7 +247,9 @@ enum CLI {
                     try await manager.print([job])
                     print("ok: \(manager.statusLine) battery=\(manager.battery.map(String.init) ?? "?")")
                     // Listen a little longer so late printer messages show up in the log.
-                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    let hold = Double(value("--hold") ?? "") ?? 3
+                    try? await Task.sleep(nanoseconds: UInt64(hold * 1_000_000_000))
+                    print("end: connected=\(manager.isConnected) battery=\(manager.battery.map(String.init) ?? "?")")
                     exit(0)
                 } catch {
                     print("failed: \(error.localizedDescription)")

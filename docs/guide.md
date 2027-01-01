@@ -60,10 +60,10 @@ The window has three tabs. The tab decides what the whole window shows; the app 
   "Edit in Design". **Edit a Copy** (right-click, or on a selected label) opens a copy that is saved as
   a new label, so the original cannot be changed by accident.
 - **To Print (right):** the selected labels grouped by the paper they need, each group with its size and
-  count and a **Print This Paper…** button; each label with a larger preview, its variant, a `− n +`
-  quantity and a remove button. **Print…** prints everything: one paper at a time, and between two papers
+  count and a **Print This Size…** button; each label with a larger preview, its variant, a `− n +`
+  quantity and a remove button. **Print…** prints everything: one size at a time, and between two rolls
   the app asks you to load the next one (**Continue** or **Stop Here**). The print window shows which
-  paper it is ("Paper 1 of 3 …") and uses that paper for preview and calibration.
+  roll it is ("Roll 1 of 3 …") and uses that size for preview and calibration.
 - **Printer (bottom):** the printer model. Only the Phomemo M110 is listed for now; the models are a small
   table in `Model.swift` (`PrinterModel`: name, dots per mm, head width, printable width, Bluetooth name
   hints), which the renderer and the printer search read.

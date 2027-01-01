@@ -385,8 +385,8 @@ final class EditorStore: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
             guard let self, self.printRequest == nil, self.pendingGroups.first?.id == next.id else { return }
             let goOn = Dialogs.confirm(
-                title: trf("Neste papir: %@", next.paper.standardName),
-                message: trf("%@ skal skrives ut på %@ (papir %lld av %lld). Legg dette papiret i skriveren, og trykk så Fortsett.",
+                title: trf("Neste rull: %@", next.paper.standardName),
+                message: trf("%@ skal skrives ut på %@ (rull %lld av %lld). Legg denne rullen i skriveren, og trykk så Fortsett. «Stopp her» avslutter uten å skrive ut resten.",
                              labelCountText(next.total), next.paper.standardName, step, self.printStepCount),
                 confirm: tr("Fortsett"), cancel: tr("Stopp her"), destructive: false)
             guard goOn else { self.pendingGroups = []; return }

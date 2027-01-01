@@ -105,6 +105,10 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
 
     /// Diagnostics hook (command line / log file).
     var log: ((String) -> Void)?
+    /// A few seconds after a print the battery is read again and the Bluetooth connection let go, so
+    /// that the printer is free to go to sleep (and for other apps) while this app stays open.
+    var releasesAfterPrint = true
+    private var releaseTask: Task<Void, Never>?
     /// Force acknowledged writes even when the characteristic allows unacknowledged ones.
     var forceWithResponse = false
     var skipStatusQueries = false
@@ -113,6 +117,8 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     private var peripherals: [UUID: CBPeripheral] = [:]
     private var bleDevices: [UUID: PrinterDevice] = [:]
     private var active: CBPeripheral?
+    /// True while a Bluetooth connection to the printer is open.
+    var isConnected: Bool { active?.state == .connected }
     private var writeChar: CBCharacteristic?
     private var pendingServices = 0
     /// Flow control announced by the printer on FF03: `01 n` grants n packets, `02 lo hi` sets the packet size.
@@ -398,9 +404,13 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
             waited += 0.2
         }
         guard !isPrinting else { return }
+        releaseTask?.cancel()
         isPrinting = true
         progress = 0
-        defer { isPrinting = false }
+        defer {
+            isPrinting = false
+            if device.kind == .bluetooth, releasesAfterPrint { scheduleRelease() }
+        }
         switch device.kind {
         case .bluetooth: try await printBLE(jobs, device: device)
         case .serial:
@@ -567,6 +577,8 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
                 self?.progress = Double(sent) / Double(totalBytes)
             }
             try await Task.sleep(nanoseconds: 300_000_000)
+            // A "complete" that is in before the job has ended says nothing about how long this label took.
+            let completedWhileSending = completions > completionsBefore
             try await bleWrite(job.footer, to: peripheral)
             // Wait for "print complete" (1A 0F 0C); fall back to an estimate when the printer stays silent.
             let started = Date()
@@ -586,7 +598,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
             // A completion this early means the printer only fed the paper and threw the picture away.
             // Seen on paper: the first job after the paper type changes (1.1 s against 2.6 s or more for
             // a printed label). The same label is sent once more.
-            if finished, !resent, Date().timeIntervalSince(started) < Self.droppedJobSeconds(rows: job.heightDots) {
+            if finished, !resent, !completedWhileSending, Date().timeIntervalSince(started) < Self.droppedJobSeconds(rows: job.heightDots) {
                 resent = true
                 sent = sentBefore
                 log?("completion came too early for a printed label; sending the label again")
@@ -621,6 +633,20 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         return parts.joined(separator: ",")
     }
 
+    @MainActor
+    private func scheduleRelease() {
+        releaseTask?.cancel()
+        releaseTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard let self, !Task.isCancelled, !self.isPrinting else { return }
+            self.log?("print finished: reading the battery and releasing the connection")
+            // What the print ended with ("done", or nothing) stays on screen.
+            let shown = self.statusLine
+            await self.refreshStatus()
+            if !self.isPrinting { self.statusLine = shown }
+        }
+    }
+
     /// Charging cannot be seen: with the charger connected (M110 Q199, firmware 2.2.6) the printer sends
     /// nothing on its own, the battery reply looks the same, and the read-only characteristic is empty.
     /// Finds the selected Bluetooth printer, reads battery and status, and lets go of the connection again
@@ -644,6 +670,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         }
         if !isPrinting, let peripheral = active, peripheral.state == .connected {
             central?.cancelPeripheralConnection(peripheral)
+            log?("connection released")
         }
         if !isPrinting { statusLine = "" }
     }

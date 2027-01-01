@@ -266,7 +266,7 @@ struct LibraryPanel: View {
                           : tr("Ingen etiketter her ennå. Flytt en etikett hit med høyreklikk → «Flytt til»."))
                     .padding(.leading, 18)
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 6)], spacing: 6) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96, maximum: 150), spacing: 6, alignment: .top)], spacing: 6) {
                     ForEach(items) { entry in
                         tile(entry.item, entry.variant)
                     }
@@ -320,13 +320,15 @@ struct LibraryTile: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            LabelThumbnail(key: thumbnailKey, side: 62, document: document)
+            LabelThumbnail(key: thumbnailKey, side: 130, flexible: true, document: document)
+                .padding(.horizontal, 6)
             HStack(spacing: 3) {
                 if own {
                     Image(systemName: "person.fill").font(.system(size: 8)).foregroundStyle(.secondary)
                         .help(tr("Din egen etikett"))
                 }
-                Text(name).font(.system(size: 11)).lineLimit(1).truncationMode(.tail)
+                Text(name).font(.system(size: 11)).lineLimit(2).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(quantity > 0 ? Color.primary : Color.primary.opacity(0.85))
             }
         }
@@ -384,7 +386,7 @@ struct QueuePanel: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         if groups.count > 1 {
-                            Label(trf("Etikettene trenger %lld ulike papir. Skriveren har ett om gangen: utskriften tar ett papir av gangen, og du får beskjed når du skal bytte.", groups.count),
+                            Label(trf("Etikettene har %lld ulike størrelser. Skriveren har én rull om gangen: utskriften tar én størrelse av gangen, og du får beskjed når du skal bytte rull.", groups.count),
                                   systemImage: "arrow.triangle.2.circlepath")
                                 .font(.callout).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -435,7 +437,7 @@ struct QueuePanel: View {
                 Text(labelCountText(group.total)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
                 if count > 1 {
-                    Button(tr("Skriv ut dette papiret …")) { store.printGroup(group) }
+                    Button(tr("Skriv ut denne størrelsen …")) { store.printGroup(group) }
                         .controlSize(.small)
                         .help(trf("Skriv bare ut etikettene for %@", group.paper.standardName))
                 }
@@ -452,9 +454,9 @@ struct QueuePanel: View {
         VStack(spacing: 6) {
             LabelThumbnail(key: store.thumbnailKey(label.item, label.entry.variant), side: 100) { label.document }
             VStack(spacing: 1) {
-                Text(label.item.displayName).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.tail)
+                Text(label.item.displayName).font(.callout.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
                 // Built-in spice labels come in variants: say which one this is.
-                Text(label.item.spice != nil ? EditorStore.describeLook(label.entry.variant) : " ")
+                Text(label.item.spice != nil ? EditorStore.describeLook(label.entry.variant) + (label.entry.variant.size.isRotated ? " · " + tr("liggende") : "") : " ")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             QuantityControl(quantity: label.entry.quantity) { store.setQuantity($0, of: label.entry.id) }
@@ -507,7 +509,7 @@ struct QueuePanel: View {
                 if groups.count == 1 {
                     Text(groups[0].paper.standardName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 } else if groups.count > 1 {
-                    Text(trf("%lld ulike papir", groups.count)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(trf("%lld ulike størrelser", groups.count)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
             .fixedSize()
@@ -518,7 +520,7 @@ struct QueuePanel: View {
             .controlSize(.large)
             .disabled(groups.isEmpty)
             .help(groups.isEmpty ? tr("Velg minst én etikett først")
-                  : (groups.count > 1 ? tr("Skriv ut alle de valgte etikettene, ett papir om gangen") : tr("Skriv ut alle de valgte etikettene")))
+                  : (groups.count > 1 ? tr("Skriv ut alle de valgte etikettene, én størrelse om gangen") : tr("Skriv ut alle de valgte etikettene")))
         }
         .padding(Theme.padding)
         .background(Theme.panel)

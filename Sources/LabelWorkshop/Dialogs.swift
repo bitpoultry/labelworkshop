@@ -84,7 +84,16 @@ extension EditorStore {
     }
 
     func duplicateItem(_ item: LibraryItem) {
-        library.duplicateItem(item.id, name: trf("%@ kopi", item.displayName))
+        let name = trf("%@ kopi", item.displayName)
+        // A built-in label prints its name: the copy becomes an own label, so that "… kopi" is only
+        // what it is called in the library, not what is printed.
+        if !item.isCustom, let variant = variant(for: item) ?? item.variant(for: LibraryFilter()) {
+            var doc = item.makeDocument(variant)
+            doc.title = name
+            library.save(doc, in: library.category(of: item.id)?.id)
+            return
+        }
+        library.duplicateItem(item.id, name: name)
     }
 
     func askDeleteItem(_ item: LibraryItem) {

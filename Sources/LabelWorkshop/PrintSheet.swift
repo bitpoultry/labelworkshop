@@ -53,7 +53,7 @@ struct PrintSheet: View {
                 .lineLimit(1)
             if request.stepCount > 1 {
                 // The chosen labels need several papers: this window prints one of them.
-                Label(trf("Papir %lld av %lld: sjekk at %@ ligger i skriveren. Når du lukker vinduet, får du beskjed om neste papir.",
+                Label(trf("Rull %lld av %lld: sjekk at %@ ligger i skriveren. Når du er ferdig her, velger du «Neste rull …» – da spør appen om neste rull før noe skrives ut.",
                           request.step, request.stepCount, current.size.paper.standardName),
                       systemImage: "arrow.triangle.2.circlepath")
                     .font(.callout)
@@ -98,7 +98,7 @@ struct PrintSheet: View {
                     Button("Lagre rådata (.bin) …") { exportRaw() }
                 }
                 .fixedSize()
-                Button(printer.isPrinting ? tr("Stopp") : (request.step < request.stepCount ? tr("Lukk – neste papir …") : tr("Lukk"))) {
+                Button(printer.isPrinting ? tr("Stopp") : (request.step < request.stepCount ? tr("Neste rull …") : tr("Lukk"))) {
                     if printer.isPrinting { task?.cancel() } else { dismiss() }
                 }
                 .keyboardShortcut(.cancelAction)

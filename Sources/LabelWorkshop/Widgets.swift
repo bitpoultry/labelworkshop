@@ -60,6 +60,8 @@ struct ChoiceBackground: View {
 struct LabelThumbnail: View {
     let key: String
     var side: CGFloat = 66
+    /// Fills the width it is given (a square), drawn sharp enough for `side` points.
+    var flexible = false
     let document: () -> LabelDocument
     private static let cache: NSCache<NSString, CGImage> = {
         let cache = NSCache<NSString, CGImage>()
@@ -89,7 +91,9 @@ struct LabelThumbnail: View {
                 Color.clear
             }
         }
-        .frame(width: side, height: side)
+        .frame(width: flexible ? nil : side, height: flexible ? nil : side)
+        .frame(maxWidth: flexible ? .infinity : nil)
+        .aspectRatio(flexible ? 1 : nil, contentMode: .fit)
     }
 }
 

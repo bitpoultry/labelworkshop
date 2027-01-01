@@ -36,9 +36,15 @@ struct InspectorView: View {
     private func content(for el: LabelElement) -> some View {
         switch el.kind {
         case .text, .arcText:
+            // The rounded system field shows one line only; this one grows with the text.
             TextField("Tekst", text: store.binding(\.text, fallback: ""), axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plain)
                 .lineLimit(1...4)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: .textBackgroundColor)))
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.secondary.opacity(0.35)))
             fieldMenu
             fontControls
             if el.kind == .text {
