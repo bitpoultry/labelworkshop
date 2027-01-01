@@ -341,6 +341,11 @@ enum SpiceTemplates {
         if squarish {
             let D = min(printable.width, printable.height)
             let isRound = size.shape == .round
+            // A tall label is not a round one with air above and below: positions are spread over the
+            // height (V), and pictures and text grow with it as far as the width allows.
+            let stretch = isRound ? 1.0 : min(max(printable.height / D, 1), 1.5)
+            let V = D * stretch
+            let grow = min(stretch, 1.3)
             if border && isRound && !style.bleeds {
                 var ring = LabelElement(kind: .shape, x: cx - D / 2 + 0.9, y: cy - D / 2 + 0.9, width: D - 1.8, height: D - 1.8)
                 ring.shape = .ellipse
@@ -360,8 +365,8 @@ enum SpiceTemplates {
             }
             /// The name, one or two lines, in a box centred on the label (or on `centre`).
             func nameBox(y: Double, h: Double, size: Double, w: Double = 0.76, white: Bool = false, centre: Double? = nil) -> LabelElement {
-                var label = text(primary, x: (centre ?? cx) - w / 2 * D, y: cy + y * D, w: w * D, h: h * D, size: (split ? size * 0.8 : size) * D)
-                if split { label.lineSpacing = -0.06 * D }
+                var label = text(primary, x: (centre ?? cx) - w / 2 * D, y: cy + y * V, w: w * D, h: h * V, size: (split ? size * 0.8 : size) * D * grow)
+                if split { label.lineSpacing = -0.06 * D * grow }
                 label.inverted = white
                 return label
             }
@@ -372,7 +377,7 @@ enum SpiceTemplates {
                 let shown = long ? twoLines(string) : string
                 let lines = shown.contains("\n") ? 2.0 : 1.0
                 let width = lines > 1 ? max(w, 0.68) : w
-                var label = text(shown.uppercased(), x: cx - width / 2 * D, y: cy + y * D, w: width * D, h: size * (lines > 1 ? 2.2 : 1.5) * D, size: size * (lines > 1 ? 0.72 : 1) * D)
+                var label = text(shown.uppercased(), x: cx - width / 2 * D, y: cy + y * V, w: width * D, h: size * (lines > 1 ? 2.2 : 1.5) * V, size: size * (lines > 1 ? 0.72 : 1) * D * grow)
                 if lines > 1 { label.lineSpacing = -0.02 * D }
                 label.letterSpacing = (lines > 1 ? 0.004 : 0.02) * D
                 label.inverted = white
@@ -380,30 +385,29 @@ enum SpiceTemplates {
             }
             func subtitle(y: Double, white: Bool = false, w: Double = 0.56) -> LabelElement? {
                 guard let secondary else { return nil }
-                var label = text(secondary, x: cx - w / 2 * D, y: cy + y * D, w: w * D, h: 0.1 * D, size: 0.085 * D)
+                var label = text(secondary, x: cx - w / 2 * D, y: cy + y * V, w: w * D, h: 0.1 * V, size: 0.085 * D * grow)
                 label.bold = false
                 label.inverted = white
                 return label
             }
             func picture(y: Double, side: Double, white: Bool = false, centre: Double? = nil) -> LabelElement {
-                var el = icon(spice.icon, cx: centre ?? cx, cy: cy + y * D, side: side * D)
+                var el = icon(spice.icon, cx: centre ?? cx, cy: cy + y * V, side: side * D * grow)
                 el.inverted = white
                 return el
             }
-            // For tall rectangles the stack may use the full height.
-            let stackH = isRound ? D : min(H, D * 1.4)
+            let stackH = V
             switch style {
             case .classic:
-                doc.elements.append(icon(spice.icon, cx: cx, cy: cy - (split ? 0.22 : 0.19) * stackH, side: (split ? 0.38 : 0.42) * D))
+                doc.elements.append(icon(spice.icon, cx: cx, cy: cy - (split ? 0.22 : 0.19) * stackH, side: (split ? 0.38 : 0.42) * D * grow))
                 if split && secondary == nil {
-                    var label = text(primary, x: cx - 0.38 * D, y: cy - 0.01 * stackH, w: 0.76 * D, h: 0.35 * stackH, size: 0.16 * D)
+                    var label = text(primary, x: cx - 0.38 * D, y: cy - 0.01 * stackH, w: 0.76 * D, h: 0.35 * stackH, size: 0.16 * D * grow)
                     label.lineSpacing = -0.06 * D
                     doc.elements.append(label)
                 } else {
-                    doc.elements.append(text(primary, x: cx - 0.38 * D, y: cy + 0.05 * stackH, w: 0.76 * D, h: 0.22 * stackH, size: 0.19 * D))
+                    doc.elements.append(text(primary, x: cx - 0.38 * D, y: cy + 0.05 * stackH, w: 0.76 * D, h: 0.22 * stackH, size: 0.19 * D * grow))
                 }
                 if let secondary {
-                    var sub = text(secondary, x: cx - 0.3 * D, y: cy + 0.29 * stackH, w: 0.6 * D, h: 0.1 * stackH, size: 0.085 * D)
+                    var sub = text(secondary, x: cx - 0.3 * D, y: cy + 0.29 * stackH, w: 0.6 * D, h: 0.1 * stackH, size: 0.085 * D * grow)
                     sub.bold = false
                     doc.elements.append(sub)
                 }
@@ -425,39 +429,39 @@ enum SpiceTemplates {
                     doc.elements.append(sub)
                 }
             case .banner:
-                doc.elements.append(icon(spice.icon, cx: cx, cy: cy - 0.22 * stackH, side: 0.34 * D))
+                doc.elements.append(icon(spice.icon, cx: cx, cy: cy - 0.22 * stackH, side: 0.34 * D * grow))
                 let tall = split && secondary == nil
                 var band = LabelElement(kind: .shape, x: 0, y: cy - 0.01 * stackH, width: W, height: (tall ? 0.36 : 0.27) * stackH)
                 band.shape = .rectangle
                 band.filled = true
                 doc.elements.append(band)
-                var label = text(primary, x: cx - 0.41 * D, y: cy + 0.01 * stackH, w: 0.82 * D, h: (tall ? 0.32 : 0.23) * stackH, size: (tall ? 0.15 : 0.19) * D)
+                var label = text(primary, x: cx - 0.41 * D, y: cy + 0.01 * stackH, w: 0.82 * D, h: (tall ? 0.32 : 0.23) * stackH, size: (tall ? 0.15 : 0.19) * D * grow)
                 label.inverted = true
                 if tall { label.lineSpacing = -0.06 * D }
                 doc.elements.append(label)
                 if let secondary {
-                    var sub = text(secondary, x: cx - 0.28 * D, y: cy + 0.28 * stackH, w: 0.56 * D, h: 0.1 * stackH, size: 0.085 * D)
+                    var sub = text(secondary, x: cx - 0.28 * D, y: cy + 0.28 * stackH, w: 0.56 * D, h: 0.1 * stackH, size: 0.085 * D * grow)
                     sub.bold = false
                     doc.elements.append(sub)
                 }
             case .textOnly:
                 if split && secondary == nil {
                     // Two lines get a taller box, so they are not squeezed into the height of one.
-                    var label = text(primary, x: cx - 0.38 * D, y: cy - 0.27 * stackH, w: 0.76 * D, h: 0.54 * stackH, size: 0.22 * D)
+                    var label = text(primary, x: cx - 0.38 * D, y: cy - 0.27 * stackH, w: 0.76 * D, h: 0.54 * stackH, size: 0.22 * D * grow)
                     label.lineSpacing = -0.05 * D
                     doc.elements.append(label)
                 } else {
-                    doc.elements.append(text(primary, x: cx - 0.41 * D, y: cy - 0.2 * stackH, w: 0.82 * D, h: (secondary == nil ? 0.4 : 0.3) * stackH, size: 0.26 * D))
+                    doc.elements.append(text(primary, x: cx - 0.41 * D, y: cy - 0.2 * stackH, w: 0.82 * D, h: (secondary == nil ? 0.4 : 0.3) * stackH, size: 0.26 * D * grow))
                 }
                 if let secondary {
-                    var sub = text(secondary, x: cx - 0.32 * D, y: cy + 0.12 * stackH, w: 0.64 * D, h: 0.12 * stackH, size: 0.1 * D)
+                    var sub = text(secondary, x: cx - 0.32 * D, y: cy + 0.12 * stackH, w: 0.64 * D, h: 0.12 * stackH, size: 0.1 * D * grow)
                     sub.bold = false
                     doc.elements.append(sub)
                 }
             case .inverted:
                 doc.elements.append(block(0, 0, W, H))
                 if isRound {
-                    var ring = LabelElement(kind: .shape, x: cx - 0.44 * D, y: cy - 0.44 * D, width: 0.88 * D, height: 0.88 * D)
+                    var ring = LabelElement(kind: .shape, x: cx - 0.44 * D, y: cy - 0.44 * V, width: 0.88 * D, height: 0.88 * D)
                     ring.shape = .ellipse
                     ring.lineWidth = max(0.3, D * 0.01)
                     ring.inverted = true
@@ -503,13 +507,13 @@ enum SpiceTemplates {
             case .lines:
                 doc.elements.append(picture(y: split ? -0.32 : -0.29, side: split ? 0.2 : 0.24))
                 let rule = max(0.25, D * 0.008)
-                doc.elements.append(block(cx - 0.32 * D, cy - (split ? 0.2 : 0.15) * D, 0.64 * D, rule))
-                doc.elements.append(block(cx - 0.32 * D, cy + (split ? 0.21 : 0.16) * D, 0.64 * D, rule))
+                doc.elements.append(block(cx - 0.32 * D, cy - (split ? 0.2 : 0.15) * V, 0.64 * D, rule))
+                doc.elements.append(block(cx - 0.32 * D, cy + (split ? 0.21 : 0.16) * V, 0.64 * D, rule))
                 doc.elements.append(nameBox(y: split ? -0.14 : -0.13, h: split ? 0.33 : 0.27, size: split ? 0.21 : 0.2, w: 0.62))
                 if let secondary { doc.elements.append(caption(secondary, y: split ? 0.24 : 0.2, size: 0.07, w: 0.5)) }
             case .ribbon:
                 doc.elements.append(picture(y: -0.23, side: 0.34))
-                let bandH = (split ? 0.32 : 0.24) * D, bandY = cy - 0.02 * D
+                let bandH = (split ? 0.32 : 0.24) * D * min(stretch, 1.15), bandY = cy - 0.02 * V
                 doc.elements.append(block(cx - 0.46 * D, bandY, 0.92 * D, bandH))
                 // The split ends: a white square on its corner over each end of the band.
                 let notch = bandH / 2.0.squareRoot()
@@ -518,10 +522,17 @@ enum SpiceTemplates {
                     cut.rotation = 45
                     doc.elements.append(cut)
                 }
-                doc.elements.append(nameBox(y: 0, h: split ? 0.28 : 0.2, size: 0.17, w: 0.62, white: true))
-                if let sub = subtitle(y: split ? 0.33 : 0.26) { doc.elements.append(sub) }
+                // The name stays inside the band, clear of the notches, however tall the label is.
+                var ribbonName = text(primary, x: cx - 0.31 * D, y: bandY + 0.02 * D, w: 0.62 * D, h: bandH - 0.04 * D, size: (split ? 0.136 : 0.17) * D * min(stretch, 1.15))
+                if split { ribbonName.lineSpacing = -0.06 * D }
+                ribbonName.inverted = true
+                doc.elements.append(ribbonName)
+                if var sub = subtitle(y: 0) {
+                    sub.y = bandY + bandH + 0.02 * D
+                    doc.elements.append(sub)
+                }
             case .monogram:
-                var letter = text(String(plain.prefix(1)).uppercased(), x: cx - 0.25 * D, y: cy - 0.36 * D, w: 0.5 * D, h: 0.5 * D, size: 0.5 * D)
+                var letter = text(String(plain.prefix(1)).uppercased(), x: cx - 0.25 * D, y: cy - 0.36 * V, w: 0.5 * D, h: 0.5 * V, size: 0.5 * D * grow)
                 letter.autoFit = true
                 doc.elements.append(letter)
                 doc.elements.append(caption(primary, y: primary.count > 12 ? 0.15 : 0.17, size: 0.095, w: 0.62))
@@ -529,11 +540,11 @@ enum SpiceTemplates {
             case .footer:
                 // A two-line name with a second language under it: the band starts higher to hold both.
                 let crowded = split && secondary != nil
-                doc.elements.append(block(0, cy + (crowded ? 0.04 : 0.1) * D, W, H))
+                doc.elements.append(block(0, cy + (crowded ? 0.04 : 0.1) * V, W, H))
                 doc.elements.append(picture(y: crowded ? -0.2 : -0.17, side: crowded ? 0.4 : 0.44))
                 doc.elements.append(nameBox(y: crowded ? 0.06 : 0.12, h: split ? 0.27 : 0.2, size: 0.17, w: 0.6, white: true))
                 if let secondary {
-                    var sub = text(secondary, x: cx - 0.2 * D, y: cy + (crowded ? 0.34 : 0.33) * D, w: 0.4 * D, h: 0.08 * D, size: 0.07 * D)
+                    var sub = text(secondary, x: cx - 0.2 * D, y: cy + (crowded ? 0.34 : 0.33) * V, w: 0.4 * D, h: 0.08 * V, size: 0.07 * D * grow)
                     sub.bold = false
                     sub.inverted = true
                     doc.elements.append(sub)
@@ -546,21 +557,21 @@ enum SpiceTemplates {
             case .sideStripe:
                 let stripe = cx - 0.14 * D
                 doc.elements.append(block(0, 0, stripe, H))
-                doc.elements.append(picture(y: 0, side: 0.26, white: true, centre: cx - 0.3 * D))
+                doc.elements.append(picture(y: 0, side: 0.26 / grow, white: true, centre: cx - 0.3 * D))
                 doc.elements.append(nameBox(y: -0.15, h: 0.3, size: 0.16, w: 0.56, centre: cx + 0.17 * D))
                 if let secondary {
-                    var sub = text(secondary, x: cx - 0.09 * D, y: cy + 0.15 * D, w: 0.5 * D, h: 0.09 * D, size: 0.075 * D)
+                    var sub = text(secondary, x: cx - 0.09 * D, y: cy + 0.15 * V, w: 0.5 * D, h: 0.09 * V, size: 0.075 * D * grow)
                     sub.bold = false
                     doc.elements.append(sub)
                 }
             case .boxed:
-                var box = LabelElement(kind: .shape, x: cx - 0.35 * D, y: cy - 0.1 * D, width: 0.7 * D, height: (split ? 0.4 : 0.34) * D)
+                var box = LabelElement(kind: .shape, x: cx - 0.35 * D, y: cy - 0.1 * V, width: 0.7 * D, height: (split ? 0.4 : 0.34) * V)
                 box.shape = .roundedRectangle
                 box.cornerRadius = 0.05 * D
                 box.lineWidth = max(0.4, D * 0.014)
                 doc.elements.append(box)
                 // The icon sits on the top edge of the box, which is opened up behind it.
-                doc.elements.append(block(cx - 0.15 * D, cy - 0.14 * D, 0.3 * D, 0.08 * D, white: true))
+                doc.elements.append(block(cx - 0.15 * D, cy - 0.14 * V, 0.3 * D, 0.08 * V, white: true))
                 doc.elements.append(picture(y: -0.15, side: 0.26))
                 doc.elements.append(nameBox(y: 0.02, h: split ? 0.26 : 0.19, size: 0.17, w: 0.62))
                 if let sub = subtitle(y: split ? 0.32 : 0.27, w: 0.5) { doc.elements.append(sub) }
@@ -569,6 +580,30 @@ enum SpiceTemplates {
                 doc.elements.append(nameBox(y: crowded ? -0.29 : -0.25, h: split ? (crowded ? 0.29 : 0.32) : 0.26, size: crowded ? 0.19 : 0.21, w: crowded ? 0.6 : 0.66))
                 if let sub = subtitle(y: 0.03, w: 0.5) { doc.elements.append(sub) }
                 doc.elements.append(picture(y: crowded ? 0.25 : 0.23, side: crowded ? 0.24 : 0.28))
+            }
+            if stretch > 1.05 && style != .arc && style != .stamp {
+                // The layouts are drawn for a circle, where the text sits in the widest part. On a tall
+                // label the content is centred instead: as a whole, or in each half when a black field
+                // from the top or bottom edge divides the label.
+                func top(_ e: LabelElement) -> Bool { e.y <= 0.01 }
+                func bottom(_ e: LabelElement) -> Bool { e.y + e.height >= H - 0.01 }
+                func field(_ e: LabelElement) -> Bool { e.kind == .shape && e.filled && e.rotation == 0 && e.x <= 0.01 && e.x + e.width >= W - 0.01 && top(e) != bottom(e) }
+                var zones = [(0.0, H)]
+                if let divider = doc.elements.first(where: field) {
+                    let edge = top(divider) ? divider.y + divider.height : divider.y
+                    zones = [(0, edge), (edge, H)]
+                }
+                for zone in zones {
+                    let members = doc.elements.indices.filter { index in
+                        let e = doc.elements[index]
+                        let middle = e.y + e.height / 2
+                        return !e.isFrame && !field(e) && !(top(e) && bottom(e)) && e.kind != .arcText && middle >= zone.0 && middle <= zone.1
+                    }
+                    guard let low = members.map({ doc.elements[$0].y }).min(),
+                          let high = members.map({ doc.elements[$0].y + doc.elements[$0].height }).max() else { continue }
+                    let shift = (zone.0 + zone.1) / 2 - (low + high) / 2
+                    for index in members { doc.elements[index].y += shift }
+                }
             }
         } else {
             // Wide rectangle: icon left, text right.
@@ -584,9 +619,47 @@ enum SpiceTemplates {
                 el.filled = true
                 return el
             }
+            if style == .arc {
+                // The name on a gentle curve across the label, the picture under it.
+                let span = right - left
+                // A circle wider than the label, so that long names do not run down the sides.
+                let circle = span * 1.5
+                var arc = LabelElement(kind: .arcText, x: cx - circle / 2, y: top, width: circle, height: circle)
+                arc.text = plain.uppercased()
+                arc.fontName = fontFamily
+                arc.fontSize = min(innerH * 0.2, 6)
+                arc.letterSpacing = 0.3
+                doc.elements.append(arc)
+                let side = innerH * (secondary == nil ? 0.5 : 0.4)
+                doc.elements.append(icon(spice.icon, cx: cx, cy: top + innerH * (secondary == nil ? 0.68 : 0.58), side: side))
+                if let secondary {
+                    var sub = text(secondary, x: left, y: top + innerH * 0.82, w: span, h: innerH * 0.18, size: min(innerH * 0.15, 4))
+                    sub.bold = false
+                    doc.elements.append(sub)
+                }
+                return doc
+            }
+            if style == .footer {
+                // The picture on top, the name in a black band along the bottom edge.
+                let bandTop = top + innerH * (secondary == nil ? 0.58 : 0.5)
+                doc.elements.append(filledRect(0, bandTop, W, H - bandTop))
+                let side = min(bandTop - top - m * 0.5, right - left)
+                doc.elements.append(icon(spice.icon, cx: cx, cy: (top + bandTop) / 2, side: side))
+                let bandH = top + innerH - bandTop
+                var label = text(plain, x: left, y: bandTop + bandH * 0.04, w: right - left, h: bandH * (secondary == nil ? 0.92 : 0.6), size: min(bandH * 0.75, 9))
+                label.inverted = true
+                doc.elements.append(label)
+                if let secondary {
+                    var sub = text(secondary, x: left, y: bandTop + bandH * 0.64, w: right - left, h: bandH * 0.32, size: min(bandH * 0.28, 4))
+                    sub.bold = false
+                    sub.inverted = true
+                    doc.elements.append(sub)
+                }
+                return doc
+            }
             // What the square styles do with black areas and frames, carried over to the wide layout.
             let whiteText = style == .inverted
-            let darkIcon = [.inverted, .split, .sideStripe].contains(style)
+            let darkIcon = [.inverted, .split].contains(style)
             if style == .inverted { doc.elements.append(filledRect(0, 0, W, H)) }
             if let frameStyle: BorderStyle = [.doubleRing: .double, .dotted: .dotted, .stamp: .dashed, .boxed: .solid][style] {
                 var frame = LabelElement(kind: .shape, x: left - m * 0.4, y: top - m * 0.4, width: right - left + m * 0.8, height: innerH + m * 0.8)
@@ -597,9 +670,21 @@ enum SpiceTemplates {
                 doc.elements.append(frame)
                 textLeft += m
             }
+            if style == .sideStripe {
+                // A black stripe down the left edge; picture and name on white beside it.
+                let stripe = max(3, W * 0.09)
+                doc.elements.append(filledRect(0, 0, printable.minX + stripe, H))
+                textLeft = printable.minX + stripe + m
+            }
+            if style == .lines {
+                // A rule along the top and one along the bottom, the whole width of the label.
+                doc.elements.append(filledRect(left, top, right - left, 0.35))
+                doc.elements.append(filledRect(left, top + innerH - 0.35, right - left, 0.35))
+            }
             if style != .textOnly {
-                let side = min(innerH, (right - left) * (style == .bigIcon ? 0.44 : 0.34)) - (textLeft > left ? m : 0)
-                if style == .split || style == .sideStripe { doc.elements.append(filledRect(0, 0, textLeft + side + m / 2, H)) }
+                var side = min(innerH, (right - left) * (style == .bigIcon ? 0.5 : 0.34)) - (textLeft > left ? m : 0)
+                if style == .lines { side = min(side, innerH - 2 * m) }
+                if style == .split { doc.elements.append(filledRect(0, 0, textLeft + side + m / 2, H)) }
                 if style == .monogram {
                     doc.elements.append(text(String(plain.prefix(1)).uppercased(), x: textLeft, y: cy - side / 2, w: side, h: side, size: side))
                 } else {
@@ -610,21 +695,36 @@ enum SpiceTemplates {
                 textLeft += side + m
             }
             let textW = right - textLeft - (textLeft > left + m && [.doubleRing, .dotted, .stamp, .boxed].contains(style) ? m : 0)
-            let mainH = secondary == nil ? innerH : innerH * 0.68
-            if style == .footer { doc.elements.append(filledRect(textLeft - m / 2, top, textW + m, mainH)) }
-            if style == .lines {
-                doc.elements.append(filledRect(textLeft, top, textW, 0.3))
-                doc.elements.append(filledRect(textLeft, top + innerH - 0.3, textW, 0.3))
-            }
+            var mainH = secondary == nil ? innerH : innerH * 0.68
+            var mainY = top
             var label = text(primary, x: textLeft, y: top, w: textW, h: mainH, size: min(innerH * 0.6, 9))
-            if style == .banner || style == .ribbon {
+            if style == .banner {
                 label.inverted = true
                 label.filled = true
             }
-            if whiteText || style == .footer { label.inverted = true }
+            if style == .ribbon {
+                // A black band with a notched end, the name in white on it.
+                mainH = innerH * (secondary == nil ? 0.6 : 0.54)
+                mainY = secondary == nil ? cy - mainH / 2 : top + innerH * 0.08
+                doc.elements.append(filledRect(textLeft, mainY, right - textLeft, mainH))
+                let notch = mainH / 2.0.squareRoot()
+                var cut = filledRect(right - notch / 2, mainY + mainH / 2 - notch / 2, notch, notch)
+                cut.inverted = true
+                cut.rotation = 45
+                doc.elements.append(cut)
+                label = text(primary, x: textLeft + m * 0.6, y: mainY, w: right - textLeft - mainH / 2 - m, h: mainH, size: min(mainH * 0.58, 9))
+                label.inverted = true
+            }
+            if style == .bigIcon || style == .stamp {
+                // A small line of capitals beside a picture that fills the height.
+                label.text = primary.uppercased()
+                label.fontSize = min(innerH * 0.34, 6)
+                label.letterSpacing = 0.25
+            }
+            if whiteText { label.inverted = true }
             doc.elements.append(label)
             if let secondary {
-                var sub = text(secondary, x: textLeft, y: top + mainH, w: textW, h: innerH - mainH, size: min(innerH * 0.26, 4))
+                var sub = text(secondary, x: textLeft, y: mainY + mainH, w: textW, h: top + innerH - mainY - mainH, size: min(innerH * 0.26, 4))
                 sub.bold = false
                 sub.inverted = whiteText
                 doc.elements.append(sub)
