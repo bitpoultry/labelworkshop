@@ -219,6 +219,16 @@ struct Library: Codable, Equatable {
             categories[c].items.removeAll { $0.document == nil && $0.spice != nil && $0.builtInSpice == nil }
         }
 
+        // Labels made for "Ø 50 mm" before its real diameter (48 mm on a 50 mm sheet) was known.
+        for c in categories.indices {
+            for i in categories[c].items.indices {
+                if let doc = categories[c].items[i].document, LabelCatalog.isLegacyRound50(doc.size) {
+                    categories[c].items[i].document = doc.scaled(to: LabelCatalog.round50)
+                }
+            }
+        }
+        if let size = filter?.size, LabelCatalog.isLegacyRound50(size) { filter?.size = LabelCatalog.round50 }
+
         var known = Set(knownBuiltIns ?? [])
         var oldHomes: [String: String] = [:]
         if fromVersion1 {

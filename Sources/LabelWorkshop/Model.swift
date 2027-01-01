@@ -59,8 +59,14 @@ struct LabelSize: Codable, Hashable, Identifiable {
     /// `heightMM` wide (across the print head) and `widthMM` long (feed direction). Only ever `true`
     /// or absent, so files written before this property existed compare equal to new ones.
     var rotatedOnPaper: Bool? = nil
+    /// Width of the backing sheet that surrounds the label on every side, for die-cut labels that are
+    /// smaller than the sheet they sit on (the shop's "Ø 50 mm" is a 48 mm circle on a 50 mm sheet).
+    /// The printer positions the sheet, not the label. Absent for labels that fill their sheet.
+    var sheetMarginMM: Double? = nil
+    var sheetMargin: Double { sheetMarginMM ?? 0 }
+    private var marginSuffix: String { sheetMargin > 0 ? "-m\(sheetMargin)" : "" }
 
-    var id: String { "\(shape.rawValue)-\(widthMM)x\(heightMM)-\(media.rawValue)" + (isRotated ? "-r" : "") }
+    var id: String { "\(shape.rawValue)-\(widthMM)x\(heightMM)-\(media.rawValue)" + (isRotated ? "-r" : "") + marginSuffix }
 
     /// Two sizes are the same when they measure the same; the stored name (written in the interface
     /// language of the day) does not count.
@@ -78,18 +84,20 @@ struct LabelSize: Codable, Hashable, Identifiable {
     /// The physical label as it lies in the printer (never rotated).
     var paper: LabelSize {
         guard isRotated else { return self }
-        return LabelSize.make(shape: shape, paperWidth: heightMM, paperHeight: widthMM, rotated: false, media: media)
+        return LabelSize.make(shape: shape, paperWidth: heightMM, paperHeight: widthMM, rotated: false, media: media, sheetMargin: sheetMargin)
     }
 
     /// Same paper, with the design upright (`false`) or turned a quarter turn (`true`).
     func rotated(_ on: Bool) -> LabelSize {
-        LabelSize.make(shape: shape, paperWidth: paperWidthMM, paperHeight: paperHeightMM, rotated: on, media: media)
+        LabelSize.make(shape: shape, paperWidth: paperWidthMM, paperHeight: paperHeightMM, rotated: on, media: media, sheetMargin: sheetMargin)
     }
 
     /// Builds a size from the paper in the printer and the orientation of the design on it.
-    static func make(shape: LabelShape, paperWidth: Double, paperHeight: Double, rotated: Bool = false, media: MediaType = .gap) -> LabelSize {
+    static func make(shape: LabelShape, paperWidth: Double, paperHeight: Double, rotated: Bool = false, media: MediaType = .gap,
+                     sheetMargin: Double = 0) -> LabelSize {
         let height = shape == .round ? paperWidth : paperHeight
         var size = LabelSize(name: "", widthMM: paperWidth, heightMM: height, shape: shape, media: media)
+        if sheetMargin > 0 { size.sheetMarginMM = sheetMargin }
         if rotated && size.canRotate {
             size.widthMM = height
             size.heightMM = paperWidth
@@ -116,13 +124,14 @@ struct LabelSize: Codable, Hashable, Identifiable {
     var shortName: String { dimensionText + " mm" }
 
     /// Identifies the paper in the printer, whichever way the design is turned on it.
-    var paperKey: String { "\(shape.rawValue)-\(paperWidthMM)x\(paperHeightMM)-\(media.rawValue)" }
+    var paperKey: String { "\(shape.rawValue)-\(paperWidthMM)x\(paperHeightMM)-\(media.rawValue)" + marginSuffix }
     func samePaper(as other: LabelSize) -> Bool { paperKey == other.paperKey }
 
     /// Name in the interface language, e.g. "Round Ø 40 mm" or "60 × 40 mm".
     var standardName: String {
         if media == .continuous { return trf("Kontinuerlig %lld mm (lengde %lld mm)", Int(paperWidthMM), Int(paperHeightMM)) }
-        if shape == .round { return trf("Rund Ø %lld mm", Int(widthMM.rounded())) }
+        // A label on a larger sheet goes by the size it is sold as (the sheet).
+        if shape == .round { return trf("Rund Ø %lld mm", Int((widthMM + 2 * sheetMargin).rounded())) }
         let base = dimensionText + " mm"
         return isCableLabel ? "\(base) – \(tr("kabeletikett"))" : base
     }
@@ -158,7 +167,12 @@ enum LabelCatalog {
         LabelSize.make(shape: .round, paperWidth: d, paperHeight: d)
     }
 
-    static let round50 = round(50)
+    /// Sold as "Ø 50 mm": a 50 × 50 mm sheet with a 48 mm circle cut in it (measured on a ruler print).
+    static let round50 = LabelSize.make(shape: .round, paperWidth: 48, paperHeight: 48, sheetMargin: 1)
+    /// True for the size that stood for the Ø 50 mm labels before their real diameter was known.
+    static func isLegacyRound50(_ size: LabelSize) -> Bool {
+        size.shape == .round && size.widthMM == 50 && size.sheetMargin == 0 && size.media == .gap
+    }
     /// Label used for new documents and when no size is given.
     static let standard = round(40)
 
@@ -172,7 +186,7 @@ enum LabelCatalog {
 
     /// The shop size with the same paper, whatever the orientation of the design.
     static func shopSize(matching size: LabelSize) -> LabelSize? {
-        all.first { $0.shape == size.shape && $0.paperWidthMM == size.paperWidthMM && $0.paperHeightMM == size.paperHeightMM && size.media == .gap }
+        all.first { $0.shape == size.shape && $0.paperWidthMM == size.paperWidthMM && $0.paperHeightMM == size.paperHeightMM && $0.sheetMargin == size.sheetMargin && size.media == .gap }
     }
 }
 
@@ -588,8 +602,8 @@ struct PrintSettings: Codable, Equatable {
     /// Built-in calibration in mm, measured on an M110 (Q199, firmware 2.2.6): the label's right edge lies
     /// about 0.5 mm beyond the head (clear round 40 mm and white 40 × 30 mm labels), and the label starts
     /// 1 mm after the print start in mark mode and at the print start in gap mode (white 40 × 30 mm).
-    /// 50 mm paper lies against the same guide: a ruler print on round 50 mm labels put the sheet between
-    /// -1.6 and 48.8 mm and the centre of the label 23.5 mm from the left end of the head.
+    /// 50 mm paper lies against the same guide: a ruler print on the Ø 50 mm labels put the sheet between
+    /// -1.6 and 48.8 mm, and the print start at the top of the sheet in gap mode.
     /// Only the right-hand roll position is calibrated.
     func baselineMM(for size: LabelSize) -> (x: Double, y: Double) {
         guard applyBaseline else { return (0, 0) }
@@ -603,25 +617,28 @@ struct PrintSettings: Codable, Equatable {
     }
     /// Position of the paper's left edge in head coordinates (mm from the left end of the 48 mm head).
     func labelLeftMM(for size: LabelSize) -> Double {
+        let head = PrinterModel.current.headWidthMM
         let base: Double
         switch alignment {
-        case .left: base = 0
-        case .center: base = (48 - size.paperWidthMM) / 2
-        case .right: base = 48 - size.paperWidthMM
+        case .left: base = size.sheetMargin
+        case .center: base = (head - size.paperWidthMM) / 2
+        case .right: base = head - size.paperWidthMM - size.sheetMargin
         }
         return base + totalOffset(for: size).x
     }
-    /// Paper wider than the head loses a strip along one edge or both. The same width is left blank on
-    /// both sides, so that a design running to the edges stays centred on the label. Nil for narrower paper.
+    /// A label that starts left of the head loses a strip there. The same width is left blank on the
+    /// right, so that a design running to the edges stays centred on the label. Nil when the head
+    /// reaches the label's left edge.
     func blankMarginMM(for size: LabelSize) -> Double? {
-        guard size.paperWidthMM > 48 else { return nil }
         let left = labelLeftMM(for: size)
-        return max(0, -left, left + size.paperWidthMM - 48)
+        guard left < 0 else { return nil }
+        return max(-left, left + size.paperWidthMM - PrinterModel.current.headWidthMM)
     }
     func totalOffset(for size: LabelSize) -> (x: Double, y: Double) {
         let own = offset(for: size)
         let base = baselineMM(for: size)
-        return (base.x + own.x, base.y + own.y)
+        // The print starts at the top of the sheet; the label begins one sheet margin further down.
+        return (base.x + own.x, base.y + own.y + size.sheetMargin)
     }
     var rotate180: Bool = false
     /// Transparent die-cut labels have a printed mark on the liner; the gap sensor cannot see their
@@ -661,7 +678,11 @@ struct PrintSettings: Codable, Equatable {
             // (The setting is no longer in the interface; only the command line can override it.)
             dict["alignment"] = HeadAlignment.right.rawValue
             if let merged = try? JSONSerialization.data(withJSONObject: dict),
-               let value = try? JSONDecoder().decode(PrintSettings.self, from: merged) {
+               var value = try? JSONDecoder().decode(PrintSettings.self, from: merged) {
+                if let paper = value.paperSize, LabelCatalog.isLegacyRound50(paper) {
+                    value.paperSize = LabelCatalog.round50
+                    if let type = value.labelTypes[offsetKey(paper)] { value.labelTypes[offsetKey(LabelCatalog.round50)] = type }
+                }
                 return value
             }
         }

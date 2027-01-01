@@ -125,16 +125,10 @@ enum LabelRenderer {
         let extraRows = max(0, Int((offset.y * dotsPerMM).rounded()))
         var bitmap = MonoBitmap(width: headDots, height: ph + extraRows)
         guard let design = grayPixels(for: doc, values: values) else { return bitmap }
-        let base: Int
-        switch settings.alignment {
-        case .left: base = 0
-        case .center: base = (headDots - pw) / 2
-        case .right: base = headDots - pw
-        }
-        let dx = base + Int((offset.x * dotsPerMM).rounded())
+        let dx = Int((settings.labelLeftMM(for: doc.size) * dotsPerMM).rounded())
         let dy = Int((offset.y * dotsPerMM).rounded())
-        // Paper wider than the head: leave the same strip blank on both sides (see `blankMarginMM`).
-        let margin = pw > headDots ? max(0, -dx, dx + pw - headDots) : 0
+        // A label that starts left of the head: leave the same strip blank on both sides (see `blankMarginMM`).
+        let margin = dx < 0 ? max(-dx, dx + pw - headDots) : 0
         for y in 0..<dh {
             for x in 0..<dw where design.pixels[y * dw + x] < 128 {
                 // Mirroring flips the design as it is read; the half turn applies to the paper.

@@ -128,6 +128,7 @@ enum DebugHooks {
 
     static func paper(named text: String, rotated: Bool) -> LabelSize? {
         if text.hasPrefix("round:"), let d = Double(text.dropFirst(6)) {
+            if d == 50 { return LabelCatalog.round50 }
             return LabelSize.make(shape: .round, paperWidth: d, paperHeight: d)
         }
         let parts = text.split(separator: "x").compactMap { Double($0) }

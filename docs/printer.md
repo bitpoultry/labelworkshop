@@ -7,8 +7,11 @@
   received packet returns `01 01`. Data sent before this, or without waiting for credit, is dropped
   without an error. A finished print is reported with `1a 0f 0c`.
 - USB: the printer appears as `/dev/cu.usbmodem…`.
-- The print head has 384 dots (48 mm, 203 dpi). On 50 mm wide labels 1.5 mm along each edge
-  is left blank (the head cannot reach the left strip; the right one is left out to match); the preview marks that area in red.
+- The print head has 384 dots (48 mm, 203 dpi); rows wider than that are ignored by the printer.
+  On 50 mm wide labels 1.5 mm along each edge is left blank (the head cannot reach the left strip;
+  the right one is left out to match).
+- The round "Ø 50 mm" labels are a 48 mm circle on a 50 × 50 mm sheet. The app treats them as that:
+  the design is 48 mm, and 0.5 mm along the left and right edge of the circle is left blank.
 
 ### Calibration
 

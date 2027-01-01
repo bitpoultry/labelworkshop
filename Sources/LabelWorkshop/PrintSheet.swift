@@ -136,7 +136,9 @@ struct PrintSheet: View {
             let design = current.size
             let size = design.paper
             let continuous = size.media == .continuous
-            let linerMargin = continuous ? 0.0 : 1.5, gap = continuous ? 0.0 : 3.0
+            // A label on a larger sheet: the sheet is drawn around it and sets the distance to its neighbours.
+            let sheet = size.sheetMargin
+            let linerMargin = continuous ? 0.0 : 1.5 + sheet, gap = continuous ? 0.0 : 3.0 + 2 * sheet
             let boxW: CGFloat = 310, boxH: CGFloat = 320
             let scale = CGFloat(min(Double(boxW - 30) / (size.widthMM + 2 * linerMargin), Double(boxH - 50) / size.heightMM))
             let w = CGFloat(size.widthMM) * scale, h = CGFloat(size.heightMM) * scale
@@ -149,6 +151,14 @@ struct PrintSheet: View {
                     .fill(Color(white: store.settings.transparentLabels ? 0.86 : 0.8))
                     .frame(width: w + CGFloat(2 * linerMargin) * scale, height: boxH)
                 // Neighbouring labels on the roll.
+                if sheet > 0 {
+                    ForEach([-1, 0, 1], id: \.self) { n in
+                        RoundedRectangle(cornerRadius: 1.5 * scale)
+                            .fill(Color.white.opacity(0.55))
+                            .frame(width: w + CGFloat(2 * sheet) * scale, height: h + CGFloat(2 * sheet) * scale)
+                            .offset(y: CGFloat(n) * (h + CGFloat(gap) * scale))
+                    }
+                }
                 if !continuous {
                     ForEach([-1, 1], id: \.self) { n in
                         LabelOutline(size: size, zoom: scale)
@@ -171,9 +181,11 @@ struct PrintSheet: View {
                     }
                     // Parts of the paper the 48 mm print head cannot reach.
                     if let margin = store.settings.blankMarginMM(for: design), margin > 0 {
+                        // Shown as it prints: nothing there. Marked red only when it is worth a warning.
                         let strip = CGFloat(margin) * scale
-                        Color.red.opacity(0.22).frame(width: strip, height: h)
-                        Color.red.opacity(0.22).frame(width: strip, height: h).offset(x: w - strip)
+                        let tint = store.settings.headMisses(design) ? Color(red: 1, green: 0.82, blue: 0.82) : Color.white
+                        tint.frame(width: strip, height: h)
+                        tint.frame(width: strip, height: h).offset(x: w - strip)
                     } else if left < -1 {
                         Color.red.opacity(0.22).frame(width: CGFloat(-left) * scale, height: h)
                     } else if left + size.widthMM > 49 {

@@ -67,7 +67,7 @@ enum SelfTest {
                 let spice = SpiceLibrary.all[(labelSize.id.count + style.rawValue.count) % SpiceLibrary.all.count]
                 let bitmap = LabelRenderer.monoBitmap(for: SpiceTemplates.make(spice, size: labelSize, style: style, language: .both), settings: PrintSettings.neutral)
                 // The raster is as long as the paper, whichever way the design is turned on it.
-                if bitmap.blackDots < 150 || bitmap.height != Int((labelSize.paperHeightMM * 8).rounded()) { blank.append("\(labelSize.id)/\(style.rawValue)") }
+                if bitmap.blackDots < 150 || bitmap.height != Int(((labelSize.paperHeightMM + labelSize.sheetMargin) * 8).rounded()) { blank.append("\(labelSize.id)/\(style.rawValue)") }
             }
         }
         check("spice templates on the \(LabelCatalog.all.count) shop sizes, both orientations (\(allSizes.count) sizes)", LabelCatalog.all.count == 8 && blank.isEmpty, blank.joined(separator: ", "))
@@ -81,13 +81,13 @@ enum SelfTest {
         }
         check("general templates render", emptyTemplates.isEmpty, emptyTemplates.joined(separator: ", "))
 
-        // 4. Printer byte stream for a round 50 mm label.
+        // 4. Printer byte stream for a round 50 mm label (48 mm circle, 1 mm of sheet above it).
         let round = SpiceTemplates.make(SpiceLibrary.all[0], size: LabelCatalog.round50, style: .classic, language: .norwegian)
         let job = M110Protocol.job(for: round, settings: PrintSettings.neutral)
         let bytes = [UInt8](job.flattened)
-        let expectedHeader: [UInt8] = [0x1b, 0x40, 0x1b, 0x4e, 0x0d, 0x03, 0x1b, 0x4e, 0x04, 0x0a, 0x1f, 0x11, 0x0a, 0x1d, 0x76, 0x30, 0x00, 48, 0, 0x90, 0x01]
-        check("job header (init, speed, density, gap media, GS v 0, 48 bytes × 400 lines)", Array(bytes.prefix(21)) == expectedHeader)
-        check("job length and footer", bytes.count == 21 + 48 * 400 + 8 && Array(bytes.suffix(8)) == [0x1f, 0xf0, 0x05, 0x00, 0x1f, 0xf0, 0x03, 0x00])
+        let expectedHeader: [UInt8] = [0x1b, 0x40, 0x1b, 0x4e, 0x0d, 0x03, 0x1b, 0x4e, 0x04, 0x0a, 0x1f, 0x11, 0x0a, 0x1d, 0x76, 0x30, 0x00, 48, 0, 0x88, 0x01]
+        check("job header (init, speed, density, gap media, GS v 0, 48 bytes × 392 lines)", Array(bytes.prefix(21)) == expectedHeader)
+        check("job length and footer", bytes.count == 21 + 48 * 392 + 8 && Array(bytes.suffix(8)) == [0x1f, 0xf0, 0x05, 0x00, 0x1f, 0xf0, 0x03, 0x00])
         // Status replies: longer replies must not swallow or misread the frame that follows them.
         let status = PrinterManager()
         status.parseStatus([0x1a, 0x07, 1, 2, 3, 0x1a, 0x04, 0xa2, 0x1a, 0x05, 0x99, 0x1a, 0x0f, 0x0c])
@@ -256,16 +256,25 @@ enum SelfTest {
                   && PrinterManager.droppedJobSeconds(rows: 400) > 1.65 && PrinterManager.droppedJobSeconds(rows: 400) < 3.1)
         check("50 mm paper lies against the same guide as 40 mm paper",
               PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.5 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
-                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -1.5)
+                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -0.5
+                  && PrintSettings.neutral.totalOffset(for: LabelCatalog.round50).y == 1 && LabelCatalog.round50.widthMM == 48
+                  && LabelCatalog.round50.rotated(false) == LabelCatalog.round50 && LabelCatalog.round50 != LabelSize.make(shape: .round, paperWidth: 48, paperHeight: 48))
         var bleed = LabelDocument(title: "bleed", size: LabelCatalog.round50)
         var bleedBar = LabelElement(kind: .shape, x: 0, y: 24, width: 50, height: 2)
         bleedBar.shape = .rectangle
         bleedBar.filled = true
         bleed.elements = [bleedBar]
         let bleedMap = LabelRenderer.monoBitmap(for: bleed, settings: PrintSettings())
-        let bleedRow = (0..<384).filter { bleedMap.get($0, 200) }
-        check("paper wider than the head is left blank equally on both sides",
-              PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 1.5 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
+        let bleedRow = (0..<384).filter { bleedMap.get($0, 212) }
+        let legacy = LabelSize.make(shape: .round, paperWidth: 50, paperHeight: 50)
+        var legacyLibrary = Library.seeded()
+        legacyLibrary.categories[0].items.append(LibraryItem(document: LabelDocument(title: "old", size: legacy)))
+        _ = legacyLibrary.upgrade()
+        check("labels saved as Ø 50 mm move to the 48 mm circle on its 50 mm sheet",
+              LabelCatalog.isLegacyRound50(legacy) && legacyLibrary.categories[0].items.last?.document?.size == LabelCatalog.round50
+                  && !PrintSettings().headMisses(LabelCatalog.round50))
+        check("a label that starts left of the head is left blank equally on both sides",
+              PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 0.5 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
                   && bleedRow.first == 0 && bleedRow.last == 375, "ink \(bleedRow.first ?? -1)…\(bleedRow.last ?? -1)")
         let mediaJob = M110Protocol.job(for: SpiceTemplates.calibration(for: LabelCatalog.standard), settings: PrintSettings())
         let stateProbe = PrinterManager()
