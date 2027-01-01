@@ -11,14 +11,14 @@
   On 50 mm wide labels 1.5 mm along each edge is left blank (the head cannot reach the left strip;
   the right one is left out to match).
 - The round "Ø 50 mm" labels are a 48 mm circle on a 50 × 50 mm sheet. The app treats them as that:
-  the design is 48 mm, and 0.5 mm along the left and right edge of the circle is left blank.
+  the design is 48 mm, and just under 0.4 mm along the left and right edge of the circle is left blank.
 
 ### Calibration
 
 The M110 holds the roll against its right-hand guide, so the app positions every label width from the
 right edge of the head. The built-in calibration was measured with clear round
 40 mm labels: the label's right edge lies about 0.5 mm beyond the head, and the label starts 1 mm after
-the print start. A ruler print on round 50 mm labels gave the same value for 50 mm wide paper. With that built in, the two offset fields in the print window are 0 when the print is
+the print start. 50 mm wide paper lies an eighth of a millimetre further right (ruler print and printed label, round 50 mm). With that built in, the two offset fields in the print window are 0 when the print is
 centred; they are only for fine adjustment and are stored per label size.
 
 Tested on paper: clear round 40 mm labels, white 40 × 30 mm labels and round 50 mm labels. Other sizes may need a fine

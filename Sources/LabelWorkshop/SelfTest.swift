@@ -254,9 +254,9 @@ enum SelfTest {
         check("a dropped job is told from a printed one by label length",
               PrinterManager.droppedJobSeconds(rows: 240) > 1.12 && PrinterManager.droppedJobSeconds(rows: 320) < 1.8
                   && PrinterManager.droppedJobSeconds(rows: 400) > 1.65 && PrinterManager.droppedJobSeconds(rows: 400) < 3.1)
-        check("50 mm paper lies against the same guide as 40 mm paper",
-              PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.5 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
-                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -0.5
+        check("the Ø 50 mm label is placed as a 48 mm circle on its sheet",
+              PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.625 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
+                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -0.375
                   && PrintSettings.neutral.totalOffset(for: LabelCatalog.round50).y == 1 && LabelCatalog.round50.widthMM == 48
                   && LabelCatalog.round50.rotated(false) == LabelCatalog.round50 && LabelCatalog.round50 != LabelSize.make(shape: .round, paperWidth: 48, paperHeight: 48))
         var bleed = LabelDocument(title: "bleed", size: LabelCatalog.round50)
@@ -274,8 +274,8 @@ enum SelfTest {
               LabelCatalog.isLegacyRound50(legacy) && legacyLibrary.categories[0].items.last?.document?.size == LabelCatalog.round50
                   && !PrintSettings().headMisses(LabelCatalog.round50))
         check("a label that starts left of the head is left blank equally on both sides",
-              PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 0.5 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
-                  && bleedRow.first == 0 && bleedRow.last == 375, "ink \(bleedRow.first ?? -1)…\(bleedRow.last ?? -1)")
+              PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 0.375 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
+                  && bleedRow.first == 0 && bleedRow.last == 377, "ink \(bleedRow.first ?? -1)…\(bleedRow.last ?? -1)")
         let mediaJob = M110Protocol.job(for: SpiceTemplates.calibration(for: LabelCatalog.standard), settings: PrintSettings())
         let stateProbe = PrinterManager()
         stateProbe.parseStatus([0x1a, 0x0c, 0x26])
