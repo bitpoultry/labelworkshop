@@ -126,8 +126,7 @@ struct CanvasView: View {
     @ViewBuilder
     private func unprintableOverlay(z: CGFloat, canvas: CGSize) -> some View {
         let size = store.document.size
-        let headMM = Double(LabelRenderer.headDots) / 8
-        let overflow = (size.paperWidthMM - headMM) / 2
+        let overflow = store.settings.blankMarginMM(for: size) ?? 0
         if overflow > 0 {
             let band = CGFloat(overflow) * z
             let stripe = Rectangle().fill(Color.red.opacity(0.18))

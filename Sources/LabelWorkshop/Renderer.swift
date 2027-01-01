@@ -133,11 +133,14 @@ enum LabelRenderer {
         }
         let dx = base + Int((offset.x * dotsPerMM).rounded())
         let dy = Int((offset.y * dotsPerMM).rounded())
+        // Paper wider than the head: leave the same strip blank on both sides (see `blankMarginMM`).
+        let margin = pw > headDots ? max(0, -dx, dx + pw - headDots) : 0
         for y in 0..<dh {
             for x in 0..<dw where design.pixels[y * dw + x] < 128 {
                 // Mirroring flips the design as it is read; the half turn applies to the paper.
                 var p = paperPoint(x: settings.mirror ? dw - 1 - x : x, y: y, designHeight: dh, rotated: rotated)
                 if settings.rotate180 { p = (pw - 1 - p.x, ph - 1 - p.y) }
+                if p.x < margin || p.x >= pw - margin { continue }
                 bitmap.set(p.x + dx, p.y + dy)
             }
         }

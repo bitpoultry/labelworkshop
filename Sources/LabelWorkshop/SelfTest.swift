@@ -257,6 +257,16 @@ enum SelfTest {
         check("50 mm paper lies against the same guide as 40 mm paper",
               PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.5 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
                   && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -1.5)
+        var bleed = LabelDocument(title: "bleed", size: LabelCatalog.round50)
+        var bleedBar = LabelElement(kind: .shape, x: 0, y: 24, width: 50, height: 2)
+        bleedBar.shape = .rectangle
+        bleedBar.filled = true
+        bleed.elements = [bleedBar]
+        let bleedMap = LabelRenderer.monoBitmap(for: bleed, settings: PrintSettings())
+        let bleedRow = (0..<384).filter { bleedMap.get($0, 200) }
+        check("paper wider than the head is left blank equally on both sides",
+              PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 1.5 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
+                  && bleedRow.first == 0 && bleedRow.last == 375, "ink \(bleedRow.first ?? -1)…\(bleedRow.last ?? -1)")
         let mediaJob = M110Protocol.job(for: SpiceTemplates.calibration(for: LabelCatalog.standard), settings: PrintSettings())
         let stateProbe = PrinterManager()
         stateProbe.parseStatus([0x1a, 0x0c, 0x26])

@@ -170,10 +170,13 @@ struct PrintSheet: View {
                             .offset(x: CGFloat(own.x) * scale, y: CGFloat(own.y) * scale)
                     }
                     // Parts of the paper the 48 mm print head cannot reach.
-                    if left < -1 {
+                    if let margin = store.settings.blankMarginMM(for: design), margin > 0 {
+                        let strip = CGFloat(margin) * scale
+                        Color.red.opacity(0.22).frame(width: strip, height: h)
+                        Color.red.opacity(0.22).frame(width: strip, height: h).offset(x: w - strip)
+                    } else if left < -1 {
                         Color.red.opacity(0.22).frame(width: CGFloat(-left) * scale, height: h)
-                    }
-                    if left + size.widthMM > 49 {
+                    } else if left + size.widthMM > 49 {
                         let over = CGFloat(left + size.widthMM - 48) * scale
                         Color.red.opacity(0.22).frame(width: over, height: h).offset(x: w - over)
                     }

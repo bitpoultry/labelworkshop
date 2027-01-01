@@ -611,6 +611,13 @@ struct PrintSettings: Codable, Equatable {
         }
         return base + totalOffset(for: size).x
     }
+    /// Paper wider than the head loses a strip along one edge or both. The same width is left blank on
+    /// both sides, so that a design running to the edges stays centred on the label. Nil for narrower paper.
+    func blankMarginMM(for size: LabelSize) -> Double? {
+        guard size.paperWidthMM > 48 else { return nil }
+        let left = labelLeftMM(for: size)
+        return max(0, -left, left + size.paperWidthMM - 48)
+    }
     func totalOffset(for size: LabelSize) -> (x: Double, y: Double) {
         let own = offset(for: size)
         let base = baselineMM(for: size)

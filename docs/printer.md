@@ -7,8 +7,8 @@
   received packet returns `01 01`. Data sent before this, or without waiting for credit, is dropped
   without an error. A finished print is reported with `1a 0f 0c`.
 - USB: the printer appears as `/dev/cu.usbmodem…`.
-- The print head has 384 dots (48 mm, 203 dpi). On 50 mm wide labels about 1 mm along each edge
-  cannot be printed; the preview marks that area in red.
+- The print head has 384 dots (48 mm, 203 dpi). On 50 mm wide labels 1.5 mm along each edge
+  is left blank (the head cannot reach the left strip; the right one is left out to match); the preview marks that area in red.
 
 ### Calibration
 
