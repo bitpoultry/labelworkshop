@@ -645,8 +645,8 @@ enum SelfTest {
                     for y in stride(from: 0, to: bitmap.height, by: 2) where !bad {
                         for x in stride(from: 0, to: 320, by: 2) where bitmap.get(left + x, y) {
                             let dx = Double(x) - 160, dy = Double(y) - 160
-                            // The banner style's band is meant to run to the edge of the label.
-                            if dx * dx + dy * dy > 158 * 158 && style != .banner { bad = true; break }
+                            // Some styles have black areas that are meant to run to the edge of the label.
+                            if dx * dx + dy * dy > 158 * 158 && !style.bleeds { bad = true; break }
                         }
                     }
                     if bad || bitmap.blackDots < 150 { outside.append("\(spice.name)/\(style.rawValue)/\(language.rawValue)") }

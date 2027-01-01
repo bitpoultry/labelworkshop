@@ -45,7 +45,8 @@ The window has three tabs. The tab decides what the whole window shows; the app 
   or delete it, and the `…` button at the top to add a category, collapse or expand all, or
   **Restore Defaults…** (brings the built-in categories and labels back; your own labels and categories
   are kept). Click a category title to collapse or expand it; the state is remembered.
-- **Filter (under the search field):** **Style** (Classic / Curved Text / Banner / Text Only), **Label
+- **Filter (under the search field):** **Style** (sixteen of them: Classic, Curved Text, Banner, Text Only, Inverted, Stamp, Split, Large Icon,
+  Lines, Ribbon, Monogram, Footer Band, Double Ring, Side Stripe, Boxed and Dotted Edge), **Label
   language** (Norsk / English / Both) and **Size**, each with an "All" choice, and a **Clear** button.
   Every built-in spice label exists in every combination; the filter decides which one is shown and
   selected. With "All" the built-in labels are Classic, in the language of the app, on round Ø 40 mm.

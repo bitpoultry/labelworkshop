@@ -27,7 +27,7 @@ It works just as well for pantry jars, freezer boxes, cables and shelves.
 
 ## Features
 
-- **Ready-made labels:** 132 spices in four styles, in English, Norwegian or both, plus 26 general
+- **Ready-made labels:** 132 spices in sixteen styles, in English, Norwegian or both, plus 26 general
   templates for kitchen, home and office.
 - **A real editor:** text that fits itself to the label, curved text, images, icons, frames, tables,
   QR codes and barcodes. Double-click a text and type directly on the label.

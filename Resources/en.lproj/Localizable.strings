@@ -556,3 +556,15 @@
 "Etikettype" = "Label type";
 "Gjennomsiktige etiketter har et merke på bærepapiret, hvite har mellomrom mellom etikettene. Med feil type mater skriveren feil. Valget huskes for hver papirstørrelse." = "Transparent labels have a mark on the liner, white ones have gaps between the labels. With the wrong type the printer feeds incorrectly. The choice is remembered for each paper size.";
 "Brukerveiledning" = "User Guide";
+"Invertert" = "Inverted";
+"Stempel" = "Stamp";
+"Delt" = "Split";
+"Stort ikon" = "Large Icon";
+"Linjer" = "Lines";
+"Bånd" = "Ribbon";
+"Monogram" = "Monogram";
+"Bunnfelt" = "Footer Band";
+"Dobbel ring" = "Double Ring";
+"Sidestripe" = "Side Stripe";
+"Innrammet" = "Boxed";
+"Prikkekant" = "Dotted Edge";
