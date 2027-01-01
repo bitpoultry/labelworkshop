@@ -255,8 +255,8 @@ enum SelfTest {
               PrinterManager.droppedJobSeconds(rows: 240) > 1.12 && PrinterManager.droppedJobSeconds(rows: 320) < 1.8
                   && PrinterManager.droppedJobSeconds(rows: 400) > 1.65 && PrinterManager.droppedJobSeconds(rows: 400) < 3.1)
         check("the Ø 50 mm label is placed as a 48 mm circle on its sheet",
-              PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.625 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
-                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -0.375
+              PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.875 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
+                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -0.125
                   && PrintSettings.neutral.totalOffset(for: LabelCatalog.round50).y == 1 && LabelCatalog.round50.widthMM == 48
                   && LabelCatalog.round50.rotated(false) == LabelCatalog.round50 && LabelCatalog.round50 != LabelSize.make(shape: .round, paperWidth: 48, paperHeight: 48))
         var bleed = LabelDocument(title: "bleed", size: LabelCatalog.round50)
@@ -274,8 +274,8 @@ enum SelfTest {
               LabelCatalog.isLegacyRound50(legacy) && legacyLibrary.categories[0].items.last?.document?.size == LabelCatalog.round50
                   && !PrintSettings().headMisses(LabelCatalog.round50))
         check("a label that starts left of the head is left blank equally on both sides",
-              PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 0.375 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
-                  && bleedRow.first == 0 && bleedRow.last == 377, "ink \(bleedRow.first ?? -1)…\(bleedRow.last ?? -1)")
+              PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 0.125 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
+                  && bleedRow.first == 0 && bleedRow.last == 381, "ink \(bleedRow.first ?? -1)…\(bleedRow.last ?? -1)")
         let ringDoc = SpiceTemplates.calibration(for: LabelCatalog.round50)
         check("the calibration ring on a round label is a circle round its centre",
               ringDoc.elements.first.map { $0.width == 45 && $0.height == 45 && $0.x == 1.5 && $0.y == 1.5 } == true)
