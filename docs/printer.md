@@ -15,7 +15,7 @@
 The M110 holds the roll against its right-hand guide, so the app positions every label width from the
 right edge of the head. The built-in calibration was measured with clear round
 40 mm labels: the label's right edge lies about 0.5 mm beyond the head, and the label starts 1 mm after
-the print start. 50 mm wide paper lies a quarter of a millimetre further right (ruler print on round 50 mm labels). With that built in, the two offset fields in the print window are 0 when the print is
+the print start. A ruler print on round 50 mm labels gave the same value for 50 mm wide paper. With that built in, the two offset fields in the print window are 0 when the print is
 centred; they are only for fine adjustment and are stored per label size.
 
 Tested on paper: clear round 40 mm labels, white 40 × 30 mm labels and round 50 mm labels. Other sizes may need a fine

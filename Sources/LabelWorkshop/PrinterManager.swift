@@ -90,6 +90,8 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     /// Number of "print complete" messages seen; a job waits for this to pass the value it started with,
     /// so a late message from the previous label can never stand in for the current one.
     private(set) var completions = 0
+    /// Media type the printer last stored (reply to `1f 11 19`): 0a gap, 0b continuous, 26 black mark.
+    private(set) var storedMedia: UInt8? = nil
     /// Fault reported by the printer while a run is being sent (paper out, cover open, too hot, cancelled).
     private var runFault: String? = nil
     private var runActive = false
@@ -355,6 +357,8 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
                 if i + 4 < bytes.count { firmware = "\(bytes[i + 2]).\(bytes[i + 3]).\(bytes[i + 4])" }
             case 0x08: length = 17               // serial number, 15 characters
             case 0x3b: length = 6                // capability bits
+            case 0x0c:
+                storedMedia = value
             case 0x0b:
                 if value == 0xb8 { reportFault(tr("Utskriften ble avbrutt på skriveren.")) }
             case 0x0f:
@@ -495,9 +499,29 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         let peripheral = try await connectBLE(device)
         // Ask for status; the answers arrive as notifications and are purely informational.
         if !skipStatusQueries {
-            for query in [M110Protocol.queryBattery, M110Protocol.queryPaper, M110Protocol.queryCover] {
+            storedMedia = nil
+            for query in [M110Protocol.queryBattery, M110Protocol.queryPaper, M110Protocol.queryCover, M110Protocol.queryMedia] {
                 try await bleWrite(query, to: peripheral)
                 try await Task.sleep(nanoseconds: 150_000_000)
+            }
+            try await Task.sleep(nanoseconds: 250_000_000)
+            // The first label after the paper type changes is unreliable: seen on paper both fed blank and
+            // printed out of place. Feed one blank label in the new mode first (the vendor's own feed
+            // command), so the printer has found the label start before the real labels go out.
+            if let stored = storedMedia, let wanted = jobs.first?.media, wanted != MediaType.continuous.rawValue, stored != wanted {
+                log?(String(format: "printer is set to media %02x, labels need %02x; feeding one label first", stored, wanted))
+                statusLine = tr("Stiller skriveren inn på papirtypen …")
+                let before = completions
+                for command in M110Protocol.feedOneLabel(media: wanted) {
+                    try await bleWrite(command, to: peripheral)
+                    try await Task.sleep(nanoseconds: 30_000_000)
+                }
+                let started = Date()
+                while completions == before, Date().timeIntervalSince(started) < 5 {
+                    try await Task.sleep(nanoseconds: 50_000_000)
+                }
+                try await Task.sleep(nanoseconds: 1_000_000_000)
+                storedMedia = wanted
             }
         }
         log?("sending \(jobs.count) job(s)")
@@ -549,7 +573,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
             // A completion this early means the printer only fed the paper and threw the picture away.
             // Seen on paper: the first job after the paper type changes (1.1 s against 2.6 s or more for
             // a printed label). The same label is sent once more.
-            if finished, !resent, Date().timeIntervalSince(started) < Self.droppedJobSeconds {
+            if finished, !resent, Date().timeIntervalSince(started) < Self.droppedJobSeconds(rows: job.heightDots) {
                 resent = true
                 sent = sentBefore
                 log?("completion came too early for a printed label; sending the label again")
@@ -569,9 +593,10 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         }
     }
 
-    /// A printed label takes at least about 1.8 s from the last byte to "print complete";
-    /// a job the printer dropped answers after about 1.1 s.
-    private static let droppedJobSeconds = 1.45
+    /// Longest wait for "print complete" that still means the printer dropped the job and only fed the
+    /// paper. Seen on paper: 1.1 s for a dropped 30 mm label and 1.65 s for a 50 mm one, against 1.8 s
+    /// or more for a printed 40 mm label and 3.2 s for a printed 50 mm one.
+    static func droppedJobSeconds(rows: Int) -> Double { 0.53 + 0.0265 * Double(rows) / 8 }
 
     private static func describe(_ p: CBCharacteristicProperties) -> String {
         var parts: [String] = []

@@ -7,6 +7,11 @@ struct PrintJob {
     let footer: Data
     let heightDots: Int
 
+    /// Media type byte of the job (0a gap, 0b continuous, 26 black mark), nil when the header has none.
+    var media: UInt8? {
+        header.last { $0.count == 3 && $0[$0.startIndex] == 0x1f && $0[$0.startIndex + 1] == 0x11 }.map { $0[$0.startIndex + 2] }
+    }
+
     /// Whole job as one byte stream (USB serial, CUPS raw queue, file export).
     var flattened: Data {
         var out = Data()
@@ -46,4 +51,11 @@ enum M110Protocol {
     static let queryBattery = Data([0x1f, 0x11, 0x08])
     static let queryPaper = Data([0x1f, 0x11, 0x11])
     static let queryCover = Data([0x1f, 0x11, 0x12])
+    /// Media type stored in the printer (reply `1a 0c <type>`).
+    static let queryMedia = Data([0x1f, 0x11, 0x19])
+
+    /// Feeds one label in the given media mode: a 1 × 1 blank raster, as the vendor's feed button sends.
+    static func feedOneLabel(media: UInt8) -> [Data] {
+        [Data([0x1b, 0x40]), Data([0x1f, 0x11, media]), Data([0x1d, 0x76, 0x30, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00])]
+    }
 }

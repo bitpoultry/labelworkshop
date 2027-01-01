@@ -251,9 +251,18 @@ enum SelfTest {
               calibrated.labelLeftMM(for: landscape) == calibrated.labelLeftMM(for: portrait)
                   && calibrated.offset(for: portrait).x == 1.25 && calibrated.offset(for: portrait).y == -0.5
                   && !PrintSettings().headMisses(landscape) && PrintSettings().headMisses(wide) && PrintSettings().headMisses(wide.rotated(true)))
-        check("50 mm paper has its own measured position",
-              PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.75 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
-                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -1.25)
+        check("a dropped job is told from a printed one by label length",
+              PrinterManager.droppedJobSeconds(rows: 240) > 1.12 && PrinterManager.droppedJobSeconds(rows: 320) < 1.8
+                  && PrinterManager.droppedJobSeconds(rows: 400) > 1.65 && PrinterManager.droppedJobSeconds(rows: 400) < 3.1)
+        check("50 mm paper lies against the same guide as 40 mm paper",
+              PrintSettings().totalOffset(for: LabelCatalog.round50).x == 0.5 && PrintSettings().totalOffset(for: LabelCatalog.standard).x == 0.5
+                  && PrintSettings().labelLeftMM(for: LabelCatalog.round50) == -1.5)
+        let mediaJob = M110Protocol.job(for: SpiceTemplates.calibration(for: LabelCatalog.standard), settings: PrintSettings())
+        let stateProbe = PrinterManager()
+        stateProbe.parseStatus([0x1a, 0x0c, 0x26])
+        check("job media type and the printer's stored type can be compared",
+              mediaJob.media == 0x26 && stateProbe.storedMedia == 0x26
+                  && M110Protocol.feedOneLabel(media: 0x0a).map { [UInt8]($0) } == [[0x1b, 0x40], [0x1f, 0x11, 0x0a], [0x1d, 0x76, 0x30, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00]])
         check("printable area of a rotated 50 mm paper is cut top and bottom",
               wide.rotated(true).printableRect == CGRect(x: 0, y: 1.5, width: 70, height: 47) && wide.printableRect == CGRect(x: 1.5, y: 0, width: 47, height: 70))
 
