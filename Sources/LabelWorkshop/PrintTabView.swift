@@ -371,7 +371,7 @@ struct QueuePanel: View {
             HStack(alignment: .top) {
                 PanelTitle(title: tr("Til utskrift"),
                            subtitle: groups.isEmpty ? tr("Ingen etiketter valgt ennå.")
-                               : trf("%@ fordelt på %lld valgte", labelCountText(total), count))
+                               : trf("%@, %lld ulike", labelCountText(total), count))
                 Button(tr("Tøm")) { clear(count: count) }
                     .disabled(groups.isEmpty)
                     .help(tr("Fjern alle etikettene fra utskriften"))

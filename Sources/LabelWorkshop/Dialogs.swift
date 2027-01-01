@@ -112,7 +112,7 @@ extension EditorStore {
 /// (dimensions of the label in Design), `LABELWORKSHOP_FILTER=style=banner,language=english,size=40x60`,
 /// `LABELWORKSHOP_APPEARANCE=light|dark`, `LABELWORKSHOP_WINDOW=<width>x<height>` and
 /// `LABELWORKSHOP_SHOW=` a comma-separated list of: `queue`, `sizes`, `collapse`, `edit`, `own`, `copy`,
-/// `select`, `textedit`, `table`, `dirty`, `tagged`, `saved`, `save`, `custom`, `longnames`, `print`.
+/// `select`, `textedit`, `table`, `dirty`, `tagged`, `saved`, `savenew`, `save`, `custom`, `longnames`, `print`.
 /// `LABELWORKSHOP_CLICK` sends clicks and keys (see `AppDelegate.synthesizeInput`).
 enum DebugHooks {
     static let environment = ProcessInfo.processInfo.environment
@@ -193,7 +193,7 @@ enum DebugHooks {
         if let sample = environment["LABELWORKSHOP_TEMPLATE"], let template = TemplateLibrary.all.first(where: { $0.name == sample }) {
             store.showOnCanvas(template.make(for: store.settings.currentPaper))
         }
-        if !show.isDisjoint(with: ["edit", "own", "copy", "select", "textedit", "table", "dirty", "saved", "save"]), !store.hasContent,
+        if !show.isDisjoint(with: ["edit", "own", "copy", "select", "textedit", "table", "dirty", "saved", "savenew", "latesave", "save"]), !store.hasContent,
            let pepper = item("Sort pepper") {
             if show.contains("own") {
                 // One of the user's own labels, made from a built-in one.
@@ -219,6 +219,25 @@ enum DebugHooks {
         if show.contains("dirty") { store.addText(); store.selection = nil }
         if show.contains("tagged") { store.setLabelTags(style: .some(.banner), language: .some(.english)) }
         if show.contains("saved") { store.saveLabel() }
+        if show.contains("savenew") {
+            // The whole "open a label, change it, save it as a new one" flow, ending in the Print Queue tab.
+            store.completeSave(name: "Saved as new", categoryID: store.currentCategoryID, newCategoryName: nil)
+            store.tab = .print
+        }
+        if show.contains("lateedit"), let id = store.editingItemID, let item = store.library.item(id), let variant = store.variant(for: item) {
+            // One of the user's own labels, chosen for printing, then changed and saved while it is on screen.
+            store.queue.append(QueueEntry(itemID: id, variant: variant, quantity: 2))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                store.addTable(); store.setFrame(.double)
+                store.saveLabel()
+            }
+        }
+        if show.contains("latesave") {
+            // A label saved while the Print Queue tab is on screen must show up there by itself.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                store.completeSave(name: "Saved late", categoryID: store.library.myLabelsID, newCategoryName: nil)
+            }
+        }
         if show.contains("save") { store.saveRequest = SaveRequest(asNew: true) }
         if show.contains("print") { store.requestPrint() }
     }

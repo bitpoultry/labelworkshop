@@ -77,7 +77,8 @@ is open in Design; the label is scaled to fit. New labels start with the dimensi
 - **Orientation:** for sizes that are not round or square, choose X × Y or Y × X. The paper stays the
   same; the label is then printed rotated 90° on it (see "Orientation" below).
 - **Label type in the printer:** transparent labels (mark on the liner) or white labels (gaps between the
-  labels). The choice is remembered for each paper size and between launches.
+  labels). The choice is remembered for each paper size and between launches, and can also be changed
+  in the print window.
 - The middle shows the label at the chosen size and how it lies on the roll.
 
 ### Menus

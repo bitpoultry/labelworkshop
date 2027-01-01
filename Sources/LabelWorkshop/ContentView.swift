@@ -20,7 +20,7 @@ struct ContentView: View {
                 // (with the ruler in front, which a SwiftUI segmented picker cannot show next to a text).
                 TabPicker(selection: $store.tab, dimensions: store.document.size.shortName)
                     .frame(width: 372, height: 24)
-                .help(tr("Skriv ut: velg etiketter og skriv ut. Design: lag og endre etiketter. Den tredje fanen viser og endrer målene til etiketten i Design."))
+                .help(tr("Design: lag og endre etiketter. Utskriftskø: velg etiketter og skriv ut. Den tredje fanen viser og endrer målene til etiketten i Design."))
             }
         }
         .navigationTitle("Label Workshop")

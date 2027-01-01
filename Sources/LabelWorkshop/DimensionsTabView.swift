@@ -201,8 +201,10 @@ struct CustomSizeEditor: View {
 
     private func update(shape: LabelShape? = nil, width: Double? = nil, height: Double? = nil) {
         let old = store.document.size
-        let w = min(max(width ?? old.paperWidthMM, LabelCatalog.customWidthRange.lowerBound), LabelCatalog.customWidthRange.upperBound)
+        let w = min(max(width ?? (old.shape == .round ? old.nominalDiameterMM : old.paperWidthMM), LabelCatalog.customWidthRange.lowerBound), LabelCatalog.customWidthRange.upperBound)
         let h = min(max(height ?? old.paperHeightMM, LabelCatalog.customHeightRange.lowerBound), LabelCatalog.customHeightRange.upperBound)
+        // "Ø 50 mm" typed in by hand is the shop's label: a 48 mm circle on a 50 mm sheet.
+        if (shape ?? old.shape) == .round, w == LabelCatalog.round50.nominalDiameterMM { store.setSize(LabelCatalog.round50); return }
         store.setSize(LabelSize.make(shape: shape ?? old.shape, paperWidth: w, paperHeight: h, rotated: old.isRotated))
     }
 
@@ -223,7 +225,7 @@ struct CustomSizeEditor: View {
                 GridRow {
                     Text(paper.shape == .round ? tr("Diameter") : tr("Bredde"))
                     HStack(spacing: 8) {
-                        NumberField(value: Binding(get: { paper.paperWidthMM }, set: { update(width: $0) }), unit: paper.shape == .round ? "mm" : "")
+                        NumberField(value: Binding(get: { paper.shape == .round ? paper.nominalDiameterMM : paper.paperWidthMM }, set: { update(width: $0) }), unit: paper.shape == .round ? "mm" : "")
                         if paper.shape != .round {
                             Text(tr("Lengde")).lineLimit(1).fixedSize().padding(.leading, 4)
                             NumberField(value: Binding(get: { paper.paperHeightMM }, set: { update(height: $0) }), unit: "mm")

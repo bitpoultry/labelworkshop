@@ -111,11 +111,14 @@ struct LabelSize: Codable, Hashable, Identifiable {
 
     /// "40 × 60" for the design, without unit.
     var dimensionText: String {
-        shape == .round ? "Ø \(Self.number(widthMM))" : "\(Self.number(widthMM)) × \(Self.number(heightMM))"
+        shape == .round ? "Ø \(Self.number(nominalDiameterMM))" : "\(Self.number(widthMM)) × \(Self.number(heightMM))"
     }
+    /// Diameter a round label goes by: the size it is sold as, which is the sheet when the label sits
+    /// on a larger one. Everything shown to the user says this; the drawing uses `widthMM`.
+    var nominalDiameterMM: Double { widthMM + 2 * sheetMargin }
     /// "40 × 60" for the paper in the printer (width across the head first).
     var paperDimensionText: String {
-        shape == .round ? "Ø \(Self.number(widthMM))" : "\(Self.number(paperWidthMM)) × \(Self.number(paperHeightMM))"
+        shape == .round ? "Ø \(Self.number(nominalDiameterMM))" : "\(Self.number(paperWidthMM)) × \(Self.number(paperHeightMM))"
     }
     /// True for the 30 × 45 mm cable label the shop sells.
     var isCableLabel: Bool { shape == .rectangle && paperWidthMM == 30 && paperHeightMM == 45 }
@@ -131,7 +134,7 @@ struct LabelSize: Codable, Hashable, Identifiable {
     var standardName: String {
         if media == .continuous { return trf("Kontinuerlig %lld mm (lengde %lld mm)", Int(paperWidthMM), Int(paperHeightMM)) }
         // A label on a larger sheet goes by the size it is sold as (the sheet).
-        if shape == .round { return trf("Rund Ø %lld mm", Int((widthMM + 2 * sheetMargin).rounded())) }
+        if shape == .round { return trf("Rund Ø %lld mm", Int(nominalDiameterMM.rounded())) }
         let base = dimensionText + " mm"
         return isCableLabel ? "\(base) – \(tr("kabeletikett"))" : base
     }

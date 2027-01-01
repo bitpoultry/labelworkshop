@@ -505,6 +505,7 @@ final class EditorStore: ObservableObject {
         if let id = editingItemID, library.item(id)?.isCustom == true {
             library.save(document, as: id)
             savedDocument = document
+            showInPrintQueue(id)
         } else {
             saveRequest = SaveRequest()
         }
@@ -520,10 +521,38 @@ final class EditorStore: ObservableObject {
         if !trimmed.isEmpty { document.title = trimmed }
         var target = categoryID
         if let newCategoryName, let created = library.addCategory(named: newCategoryName) { target = created }
-        editingItemID = library.save(document, in: target)
+        let builtInOrigin = editingItemID == nil ? originItemID : nil
+        let saved = library.save(document, in: target)
+        editingItemID = saved
         originItemID = nil
         savedDocument = document
         draftCategoryID = nil
+        // A built-in label that was chosen for printing, then changed and saved: the print selection
+        // follows the changed label (the variant that was opened, with its quantity).
+        if let builtInOrigin, let item = library.item(saved), let own = item.variant(for: LibraryFilter()),
+           let index = queue.firstIndex(where: { entry in
+               entry.itemID == builtInOrigin && entry.variant.size == document.size
+                   && (document.source == nil || (entry.variant.style == document.source?.style && entry.variant.language == document.source?.language))
+           }) {
+            let quantity = queue[index].quantity
+            queue.remove(at: index)
+            if !queue.contains(where: { $0.itemID == saved }) {
+                queue.insert(QueueEntry(itemID: saved, variant: own, quantity: quantity), at: min(index, queue.count))
+            }
+        }
+        showInPrintQueue(saved)
+    }
+
+    /// A label that was just saved must be there to find in the Print Queue tab: the parts of the
+    /// filter that would hide it are opened up (the size filter follows the label, style and label
+    /// language go back to "All").
+    private func showInPrintQueue(_ itemID: UUID) {
+        guard let item = library.item(itemID), let doc = item.document, !item.matches(filter) else { return }
+        var opened = filter
+        if let size = opened.size, !doc.size.samePaper(as: size) { opened.size = doc.size.paper }
+        if let style = opened.style, let own = doc.lookStyle, own != style { opened.style = nil }
+        if let language = opened.language, let own = doc.lookLanguage, own != language { opened.language = nil }
+        filter = opened
     }
 
     // MARK: Keyboard focus and typing on the canvas

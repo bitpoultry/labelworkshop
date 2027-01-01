@@ -80,7 +80,7 @@ struct DesignActionRow: View {
                         Text(tr("Ny kategori …")).tag(Optional(Self.newCategoryTag))
                     }
                     .frame(minWidth: 150, maxWidth: 230)
-                    .help(tr("Kategorien etiketten ligger i under Skriv ut"))
+                    .help(tr("Kategorien etiketten ligger i under Utskriftskø"))
                     Spacer(minLength: 0)
                     status
                 }
@@ -111,7 +111,7 @@ struct DesignActionRow: View {
         })
         let explanation = isSpice
             ? tr("Krydderetikett: stil og språk tegner etiketten på nytt. Det kan angres.")
-            : tr("Eget design: stil og språk er merker som filteret under Skriv ut bruker. Designet endres ikke.")
+            : tr("Eget design: stil og språk er merker som filteret under Utskriftskø bruker. Designet endres ikke.")
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
                 Picker(tr("Stil"), selection: style) {
@@ -139,7 +139,7 @@ struct DesignActionRow: View {
         .padding(.vertical, 7)
         .help(isSpice
               ? tr("Denne etiketten er laget av en innebygd krydderetikett. Velger du en annen stil eller et annet språk, tegnes oppsettet på nytt (du blir spurt først hvis du har endret noe for hånd).")
-              : tr("Velg hvilken stil og hvilket språk denne etiketten hører til. Under Skriv ut vises den da bare når filteret passer. «Ikke satt» betyr at den vises uansett filter. Selve designet blir ikke tegnet på nytt."))
+              : tr("Velg hvilken stil og hvilket språk denne etiketten hører til. Under Utskriftskø vises den da bare når filteret passer. «Ikke satt» betyr at den vises uansett filter. Selve designet blir ikke tegnet på nytt."))
     }
 
     /// Tells whether the canvas matches what is stored in the library.
@@ -589,7 +589,7 @@ struct SaveLabelSheet: View {
     /// The label the canvas was opened from, which this save leaves untouched.
     private var original: LibraryItem? { request.asNew ? (store.editingItem ?? store.originItem) : (store.editingItem == nil ? store.originItem : nil) }
     private var explanation: String {
-        let place = tr("Etiketten lagres i biblioteket. Du finner den igjen under Skriv ut, i kategorien du velger.")
+        let place = tr("Etiketten lagres i biblioteket. Du finner den igjen under Utskriftskø, i kategorien du velger.")
         guard let original else { return place }
         return (original.isCustom ? trf("Originalen «%@» blir ikke endret.", original.displayName)
                 : trf("Den innebygde etiketten «%@» blir ikke endret.", original.displayName)) + " " + place

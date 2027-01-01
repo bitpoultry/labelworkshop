@@ -361,7 +361,7 @@
 /* Print tab: selected labels */
 "Til utskrift" = "To Print";
 "Ingen etiketter valgt ennå." = "No labels selected yet.";
-"%@ fordelt på %lld valgte" = "%@ across %lld selected";
+"%@, %lld ulike" = "%@, %lld different";
 "1 etikett" = "1 label";
 "%lld etiketter" = "%lld labels";
 "Tøm" = "Clear";
@@ -407,7 +407,7 @@
 "Navn på etiketten" = "Label name";
 "Navnet etiketten har i biblioteket" = "The name the label has in the library";
 "Kategori" = "Category";
-"Kategorien etiketten ligger i under Skriv ut" = "The category the label is in under Print";
+"Kategorien etiketten ligger i under Utskriftskø" = "The category the label is in under Print Queue";
 "Ikke lagret" = "Not saved";
 "Etiketten ligger ikke i biblioteket ennå. Trykk Lagre." = "The label is not in the library yet. Press Save.";
 "Ulagrede endringer" = "Unsaved changes";
@@ -429,7 +429,7 @@
 "Én etikett per rad: kolonnene kan settes inn som felt i tekst og koder." = "One label per row: the columns can be inserted as fields in text and codes.";
 "Lagre som ny etikett" = "Save as New Label";
 "Lagre etiketten" = "Save the Label";
-"Etiketten lagres i biblioteket. Du finner den igjen under Skriv ut, i kategorien du velger." = "The label is saved to the library. You find it again under Print, in the category you choose.";
+"Etiketten lagres i biblioteket. Du finner den igjen under Utskriftskø, i kategorien du velger." = "The label is saved to the library. You will find it under Print Queue, in the category you choose.";
 "Navn på den nye kategorien" = "Name of the new category";
 "Egenskaper" = "Properties";
 "Her vises innstillingene for elementet du velger på etiketten." = "The settings for the element you select on the label are shown here.";
@@ -467,7 +467,7 @@
 "Eksporter etikettfil …" = "Export Label File…";
 "Papir %@ mm" = "Paper %@ mm";
 "Etiketten (%@ mm) skrives ut rotert 90°" = "The label (%@ mm) is printed rotated 90°";
-"Skriv ut: velg etiketter og skriv ut. Design: lag og endre etiketter. Den tredje fanen viser og endrer målene til etiketten i Design." = "Print: choose labels and print them. Design: make and change labels. The third tab shows and changes the dimensions of the label in Design.";
+"Design: lag og endre etiketter. Utskriftskø: velg etiketter og skriv ut. Den tredje fanen viser og endrer målene til etiketten i Design." = "Design: make and change labels. Print Queue: choose labels and print them. The third tab shows and changes the dimensions of the label in Design.";
 "Åpne …" = "Open…";
 "Åpne en etikett fra biblioteket for å endre den eller lage en ny ut fra den" = "Open a label from the library to change it or to make a new one from it";
 "Innebygd etikett" = "Built-in label";
@@ -536,10 +536,10 @@
 "Asiatisk" = "Asian";
 "Indisk" = "Indian";
 "Krydderetikett: stil og språk tegner etiketten på nytt. Det kan angres." = "Spice label: style and language redraw the label. This can be undone.";
-"Eget design: stil og språk er merker som filteret under Skriv ut bruker. Designet endres ikke." = "Own design: style and language are tags used by the filter in Print. The design is not changed.";
+"Eget design: stil og språk er merker som filteret under Utskriftskø bruker. Designet endres ikke." = "Own design: style and language are tags used by the filter in Print Queue. The design is not changed.";
 "Ikke satt" = "Not set";
 "Denne etiketten er laget av en innebygd krydderetikett. Velger du en annen stil eller et annet språk, tegnes oppsettet på nytt (du blir spurt først hvis du har endret noe for hånd)." = "This label was made from a built-in spice label. Choosing another style or language redraws the layout (you are asked first if you have changed something by hand).";
-"Velg hvilken stil og hvilket språk denne etiketten hører til. Under Skriv ut vises den da bare når filteret passer. «Ikke satt» betyr at den vises uansett filter. Selve designet blir ikke tegnet på nytt." = "Choose which style and language this label belongs to. In Print it is then shown only when the filter matches. “Not set” means it is shown whatever the filter is. The design itself is not redrawn.";
+"Velg hvilken stil og hvilket språk denne etiketten hører til. Under Utskriftskø vises den da bare når filteret passer. «Ikke satt» betyr at den vises uansett filter. Selve designet blir ikke tegnet på nytt." = "Choose which style and language this label belongs to. In Print Queue it is then shown only when the filter matches. “Not set” means it is shown whatever the filter is. The design itself is not redrawn.";
 "Fra en matvare …" = "From a Food…";
 "Start på en tom etikett (⌘N). Pilen: start fra en matvare i biblioteket." = "Start a blank label (⌘N). The arrow: start from a food in the library.";
 "%@ Utskriften ble stoppet etter %lld av %lld etiketter." = "%@ Printing stopped after %lld of %lld labels.";
@@ -553,3 +553,6 @@
 "Batteri" = "Battery";
 "Utskriftskø" = "Print Queue";
 "Stiller skriveren inn på papirtypen …" = "Setting the printer to the paper type …";
+"Etikettype" = "Label type";
+"Gjennomsiktige etiketter har et merke på bærepapiret, hvite har mellomrom mellom etikettene. Med feil type mater skriveren feil. Valget huskes for hver papirstørrelse." = "Transparent labels have a mark on the liner, white ones have gaps between the labels. With the wrong type the printer feeds incorrectly. The choice is remembered for each paper size.";
+"Brukerveiledning" = "User Guide";

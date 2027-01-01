@@ -175,6 +175,13 @@ struct LabelWorkshopApp: App {
                 }
                 Divider()
             }
+            // There is no sidebar to toggle, and no help book: Help opens the guide instead.
+            CommandGroup(replacing: .sidebar) {}
+            CommandGroup(replacing: .help) {
+                Button("Brukerveiledning") {
+                    if let url = URL(string: "https://github.com/bitpoultry/labelworkshop/blob/main/docs/guide.md") { NSWorkspace.shared.open(url) }
+                }
+            }
             CommandGroup(after: .pasteboard) {
                 Divider()
                 Button("Dupliser element") { store.duplicateSelected() }.keyboardShortcut("d").disabled(store.selection == nil || store.tab != .design)

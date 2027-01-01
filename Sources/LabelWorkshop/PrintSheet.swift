@@ -104,6 +104,8 @@ struct PrintSheet: View {
         .padding(20)
         .frame(width: 720)
         .onAppear {
+            // The label type last used with the paper about to be printed, not the one chosen last.
+            store.settings.recallLabelType(for: current.size)
             printer.startScan()
             // Debug aid: press "Skriv ut" automatically so the window's print path can be tested unattended.
             if ProcessInfo.processInfo.environment["LABELWORKSHOP_AUTOPRINT"] != nil {
@@ -304,6 +306,18 @@ struct PrintSheet: View {
                 GridRow {
                     Text("Data")
                     Toggle(trf("Én etikett per rad (%lld rader)", store.data.rows.count), isOn: $useData)
+                }
+            }
+            if current.size.media != .continuous {
+                GridRow {
+                    Text("Etikettype")
+                    Picker("", selection: Binding(get: { store.settings.transparentLabels },
+                                                  set: { store.settings.transparentLabels = $0; store.settings.rememberLabelType(for: current.size) })) {
+                        Text(tr("Gjennomsiktige")).tag(true)
+                        Text(tr("Hvite")).tag(false)
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
+                    .help(tr("Gjennomsiktige etiketter har et merke på bærepapiret, hvite har mellomrom mellom etikettene. Med feil type mater skriveren feil. Valget huskes for hver papirstørrelse."))
                 }
             }
             GridRow {

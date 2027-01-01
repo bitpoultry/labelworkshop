@@ -276,6 +276,41 @@ enum SelfTest {
         check("a label that starts left of the head is left blank equally on both sides",
               PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 0.125 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
                   && bleedRow.first == 0 && bleedRow.last == 381, "ink \(bleedRow.first ?? -1)…\(bleedRow.last ?? -1)")
+        // Saving from Design and finding the label again in the Print Queue tab.
+        // Nothing this store does may reach the user's own library or settings, now or in a delayed save:
+        // storing stays switched off for the rest of the self-test.
+        PrintSettings.persistenceDisabled = true
+        LibraryStore.persistenceDisabled = true
+        let flow = EditorStore()
+        flow.library = Library.seeded()
+        flow.queue = []
+        if let pepper = flow.library.allItems.first(where: { $0.spice == "Sort pepper" }) {
+            flow.filter = LibraryFilter(style: .banner, language: nil, size: LabelCatalog.standard)
+            let chosen = flow.variant(for: pepper) ?? .standard
+            flow.queue = [QueueEntry(itemID: pepper.id, variant: chosen, quantity: 3)]
+            flow.edit(pepper.id, variant: chosen)
+            // Another style and size than the filter shows: the saved label would be hidden without help.
+            flow.setSpiceLook(style: .classic)
+            flow.setSize(LabelCatalog.round50)
+            flow.filter = LibraryFilter(style: .banner, language: nil, size: LabelCatalog.standard)
+            flow.completeSave(name: "Mine", categoryID: flow.library.myLabelsID, newCategoryName: nil)
+            let saved = flow.editingItem
+            check("a label saved from Design shows in Print Queue whatever the filter was",
+                  saved.map { $0.matches(flow.filter) && $0.searchText.contains("mine") } == true && flow.filter.style == nil
+                      && flow.filter.size == LabelCatalog.round50, "filter \(flow.filter)")
+            // The same again with the variant that was opened: the print selection follows the saved label.
+            flow.queue = [QueueEntry(itemID: pepper.id, variant: chosen, quantity: 3)]
+            flow.edit(pepper.id, variant: chosen)
+            flow.document.elements.removeLast()
+            flow.completeSave(name: "Mine too", categoryID: flow.library.myLabelsID, newCategoryName: nil)
+            check("a chosen built-in label that is changed and saved is printed as saved",
+                  flow.queue.count == 1 && flow.queue.first?.itemID == flow.editingItemID && flow.queue.first?.quantity == 3
+                      && flow.queuedLabels.first?.document.title == "Mine too")
+        }
+        flow.flushLibrary()
+        check("round labels on a larger sheet go by the size they are sold as",
+              LabelCatalog.round50.dimensionText == "Ø 50" && LabelCatalog.round50.shortName == "Ø 50 mm" && LabelCatalog.standard.dimensionText == "Ø 40")
+
         let ringDoc = SpiceTemplates.calibration(for: LabelCatalog.round50)
         check("the calibration ring on a round label is a circle round its centre",
               ringDoc.elements.first.map { $0.width == 45 && $0.height == 45 && $0.x == 1.5 && $0.y == 1.5 } == true)
