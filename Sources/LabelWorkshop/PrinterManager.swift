@@ -109,6 +109,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     /// that the printer is free to go to sleep (and for other apps) while this app stays open.
     var releasesAfterPrint = true
     private var releaseTask: Task<Void, Never>?
+    private var releasing = false
     /// Force acknowledged writes even when the characteristic allows unacknowledged ones.
     var forceWithResponse = false
     var skipStatusQueries = false
@@ -257,7 +258,9 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         log?("disconnected: \(error?.localizedDescription ?? "clean")")
         if peripheral === active {
             writeChar = nil
-            statusLine = tr("Frakoblet")
+            // Letting go on purpose after a print or a battery check is nothing to tell the user about.
+            if !releasing { statusLine = tr("Frakoblet") }
+            releasing = false
             let failure = PrinterError.io(tr("Skriveren koblet fra."))
             readyWaiter.finish(.failure(failure))
             writeWaiter.finish(.failure(failure))
@@ -448,6 +451,13 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
             throw PrinterError.deviceNotFound
         }
         peripherals[uuid] = peripheral
+        // A connection that is just being let go must be gone before a new one is opened, or its
+        // late "disconnected" would be taken for the new connection failing.
+        var lettingGo = 0.0
+        while peripheral.state == .disconnecting, lettingGo < 3 {
+            try await Task.sleep(nanoseconds: 100_000_000)
+            lettingGo += 0.1
+        }
         if peripheral === active, peripheral.state == .connected, writeChar != nil { return peripheral }
         if let old = active, old !== peripheral, old.state != .disconnected { central.cancelPeripheralConnection(old) }
         active = peripheral
@@ -621,6 +631,8 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     /// Longest wait for "print complete" that still means the printer dropped the job and only fed the
     /// paper. Seen on paper: 1.1 s for a dropped 30 mm label and 1.65 s for a 50 mm one, against 1.8 s
     /// or more for a printed 40 mm label and 3.2 s for a printed 50 mm one.
+    /// The speed setting does not bring a printed label near the limit: a 50 mm label reported after
+    /// 3.7 s at speed 1 and 4, and 4.5 s at speed 5.
     static func droppedJobSeconds(rows: Int) -> Double { 0.53 + 0.0265 * Double(rows) / 8 }
 
     private static func describe(_ p: CBCharacteristicProperties) -> String {
@@ -669,6 +681,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
             log?("status check failed: \(error.localizedDescription)")
         }
         if !isPrinting, let peripheral = active, peripheral.state == .connected {
+            releasing = true
             central?.cancelPeripheralConnection(peripheral)
             log?("connection released")
         }

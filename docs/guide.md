@@ -89,7 +89,7 @@ is open in Design; the label is scaled to fit. New labels start with the dimensi
   ⌘P prints the label on the canvas when the Design tab is showing, otherwise the labels selected in the
   Print Queue tab.
 - **View:** the three tabs (⌘1, ⌘2, ⌘3).
-- **Label Workshop → About Label Workshop** shows the version (1.3).
+- **Label Workshop → About Label Workshop** shows the version (1.4).
 
 ### More
 
