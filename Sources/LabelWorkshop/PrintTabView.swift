@@ -530,7 +530,7 @@ struct BatteryBadge: View {
     @ObservedObject var printer: PrinterManager
 
     private var symbol: String {
-        guard let level = printer.battery else { return "battery.0" }
+        guard let level = printer.battery else { return "arrow.clockwise" }
         switch level {
         case 88...: return "battery.100"
         case 63...: return "battery.75"
@@ -559,7 +559,7 @@ struct BatteryBadge: View {
                         .font(.title3)
                         .foregroundStyle((printer.battery ?? 100) <= 10 ? Color.red : Color.secondary)
                 }
-                Text(printer.battery.map { "\($0) %" } ?? tr("Batteri"))
+                Text(printer.battery.map { "\($0) %" } ?? tr("Les batteri"))
                     .font(.title3.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(printer.battery == nil ? Color.secondary : Color.primary)

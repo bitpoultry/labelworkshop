@@ -189,7 +189,7 @@ final class EditorStore: ObservableObject {
     /// Transparent or white labels; remembered for the paper that is chosen now.
     func setTransparentLabels(_ transparent: Bool) {
         settings.transparentLabels = transparent
-        settings.rememberLabelType(for: filter.size ?? document.size)
+        settings.rememberLabelType(for: document.size)
     }
 
     // MARK: Dimensions (every label has its own)
@@ -448,6 +448,8 @@ final class EditorStore: ObservableObject {
         redoStack.removeAll()
         lastCheckpointKey = nil
         customSizeSelected = LabelCatalog.shopSize(matching: doc.size) == nil
+        // Transparent or white follows the paper of the label that is open.
+        settings.recallLabelType(for: doc.size)
     }
 
     /// Opens a library label in the Design tab. `variant` says which variant of a built-in label to
@@ -459,6 +461,8 @@ final class EditorStore: ObservableObject {
         var doc = item.makeDocument(variant)
         if asCopy {
             guard confirmLeavingCanvas() else { return }
+            // Saving in that question may have changed the label the copy is made from.
+            if let fresh = library.item(itemID) { doc = fresh.makeDocument(variant) }
             doc.title = trf("%@ kopi", doc.title)
             beginSession(doc, item: nil, saved: false)
             draftCategoryID = library.category(of: itemID)?.id
@@ -511,6 +515,14 @@ final class EditorStore: ObservableObject {
         }
     }
 
+    /// Gives the label on the canvas a new name without touching its unsaved changes or the undo history.
+    func renameOnCanvas(to title: String) {
+        document.title = title
+        savedDocument.title = title
+        for index in undoStack.indices { undoStack[index].title = title }
+        for index in redoStack.indices { redoStack[index].title = title }
+    }
+
     func saveLabelAsNew() {
         saveRequest = SaveRequest(asNew: true)
     }
@@ -518,7 +530,12 @@ final class EditorStore: ObservableObject {
     /// Called by the save window: stores the canvas as a new library label and keeps editing that one.
     func completeSave(name: String, categoryID: UUID?, newCategoryName: String?) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty { document.title = trimmed }
+        if !trimmed.isEmpty {
+            document.title = trimmed
+            // The name is not part of the undo history: undoing a change must not bring the old name back.
+            for index in undoStack.indices { undoStack[index].title = trimmed }
+            for index in redoStack.indices { redoStack[index].title = trimmed }
+        }
         var target = categoryID
         if let newCategoryName, let created = library.addCategory(named: newCategoryName) { target = created }
         let builtInOrigin = editingItemID == nil ? originItemID : nil
@@ -656,6 +673,7 @@ final class EditorStore: ObservableObject {
         lastCheckpointKey = nil
         editRecordedUndo = false
         fixSelection()
+        customSizeSelected = LabelCatalog.shopSize(matching: document.size) == nil
     }
 
     func redo() {
@@ -665,6 +683,7 @@ final class EditorStore: ObservableObject {
         lastCheckpointKey = nil
         editRecordedUndo = false
         fixSelection()
+        customSizeSelected = LabelCatalog.shopSize(matching: document.size) == nil
     }
 
     private func fixSelection() {

@@ -463,9 +463,11 @@ enum SpiceTemplates {
                     ring.inverted = true
                     doc.elements.append(ring)
                 }
-                doc.elements.append(picture(y: -0.19, side: 0.38, white: true))
-                doc.elements.append(nameBox(y: 0.03, h: split ? 0.3 : 0.22, size: 0.19, w: 0.7, white: true))
-                if let sub = subtitle(y: 0.27, white: true) { doc.elements.append(sub) }
+                // A two-line name with a second language under it: the stack moves up to make room.
+                let crowded = split && secondary != nil
+                doc.elements.append(picture(y: crowded ? -0.23 : -0.19, side: crowded ? 0.32 : 0.38, white: true))
+                doc.elements.append(nameBox(y: crowded ? -0.04 : 0.03, h: split ? 0.3 : 0.22, size: 0.19, w: 0.7, white: true))
+                if let sub = subtitle(y: crowded ? 0.275 : 0.27, white: true, w: crowded ? 0.46 : 0.56) { doc.elements.append(sub) }
             case .stamp:
                 var inner = LabelElement(kind: .shape, x: cx - 0.3 * D, y: cy - 0.3 * D, width: 0.6 * D, height: 0.6 * D)
                 inner.shape = .ellipse
@@ -490,8 +492,9 @@ enum SpiceTemplates {
             case .split:
                 doc.elements.append(block(0, 0, W, cy))
                 doc.elements.append(picture(y: -0.22, side: 0.36, white: true))
-                doc.elements.append(nameBox(y: 0.05, h: split ? 0.3 : 0.22, size: 0.2, w: 0.72))
-                if let sub = subtitle(y: 0.29) { doc.elements.append(sub) }
+                let crowded = split && secondary != nil
+                doc.elements.append(nameBox(y: crowded ? 0.035 : 0.05, h: split ? (crowded ? 0.26 : 0.3) : 0.22, size: crowded ? 0.18 : 0.2, w: 0.72))
+                if let sub = subtitle(y: crowded ? 0.305 : 0.29, w: crowded ? 0.44 : 0.56) { doc.elements.append(sub) }
             case .bigIcon:
                 let tight = primary.count > 12 || secondary != nil
                 doc.elements.append(picture(y: tight ? -0.13 : -0.08, side: tight ? 0.5 : 0.6))
@@ -524,19 +527,22 @@ enum SpiceTemplates {
                 doc.elements.append(caption(primary, y: primary.count > 12 ? 0.15 : 0.17, size: 0.095, w: 0.62))
                 if primary.count <= 12, let sub = subtitle(y: 0.3, w: 0.44) { doc.elements.append(sub) }
             case .footer:
-                doc.elements.append(block(0, cy + 0.1 * D, W, H))
-                doc.elements.append(picture(y: -0.17, side: 0.44))
-                doc.elements.append(nameBox(y: 0.12, h: split ? 0.27 : 0.2, size: 0.17, w: 0.6, white: true))
+                // A two-line name with a second language under it: the band starts higher to hold both.
+                let crowded = split && secondary != nil
+                doc.elements.append(block(0, cy + (crowded ? 0.04 : 0.1) * D, W, H))
+                doc.elements.append(picture(y: crowded ? -0.2 : -0.17, side: crowded ? 0.4 : 0.44))
+                doc.elements.append(nameBox(y: crowded ? 0.06 : 0.12, h: split ? 0.27 : 0.2, size: 0.17, w: 0.6, white: true))
                 if let secondary {
-                    var sub = text(secondary, x: cx - 0.2 * D, y: cy + 0.33 * D, w: 0.4 * D, h: 0.08 * D, size: 0.07 * D)
+                    var sub = text(secondary, x: cx - 0.2 * D, y: cy + (crowded ? 0.34 : 0.33) * D, w: 0.4 * D, h: 0.08 * D, size: 0.07 * D)
                     sub.bold = false
                     sub.inverted = true
                     doc.elements.append(sub)
                 }
             case .doubleRing:
-                doc.elements.append(picture(y: -0.17, side: 0.34))
-                doc.elements.append(nameBox(y: 0.04, h: split ? 0.29 : 0.2, size: 0.17, w: 0.66))
-                if let sub = subtitle(y: 0.26, w: 0.5) { doc.elements.append(sub) }
+                let crowded = split && secondary != nil
+                doc.elements.append(picture(y: crowded ? -0.23 : -0.17, side: crowded ? 0.28 : 0.34))
+                doc.elements.append(nameBox(y: crowded ? -0.08 : 0.04, h: split ? 0.29 : 0.2, size: 0.17, w: 0.66))
+                if let sub = subtitle(y: crowded ? 0.215 : 0.26, w: crowded ? 0.44 : 0.5) { doc.elements.append(sub) }
             case .sideStripe:
                 let stripe = cx - 0.14 * D
                 doc.elements.append(block(0, 0, stripe, H))
@@ -559,9 +565,10 @@ enum SpiceTemplates {
                 doc.elements.append(nameBox(y: 0.02, h: split ? 0.26 : 0.19, size: 0.17, w: 0.62))
                 if let sub = subtitle(y: split ? 0.32 : 0.27, w: 0.5) { doc.elements.append(sub) }
             case .dotted:
-                doc.elements.append(nameBox(y: -0.25, h: split ? 0.32 : 0.26, size: 0.21, w: 0.66))
+                let crowded = split && secondary != nil
+                doc.elements.append(nameBox(y: crowded ? -0.29 : -0.25, h: split ? (crowded ? 0.29 : 0.32) : 0.26, size: crowded ? 0.19 : 0.21, w: crowded ? 0.6 : 0.66))
                 if let sub = subtitle(y: 0.03, w: 0.5) { doc.elements.append(sub) }
-                doc.elements.append(picture(y: 0.23, side: 0.28))
+                doc.elements.append(picture(y: crowded ? 0.25 : 0.23, side: crowded ? 0.24 : 0.28))
             }
         } else {
             // Wide rectangle: icon left, text right.

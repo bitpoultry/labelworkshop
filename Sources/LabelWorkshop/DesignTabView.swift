@@ -195,7 +195,7 @@ struct DesignActionRow: View {
             Spacer(minLength: 8)
             Menu {
                 Button(tr("Tom etikett")) { store.newDocument() }
-                Button(tr("Fra en matvare …")) { showsOpen = true }
+                Button(tr("Fra en etikett i biblioteket …")) { showsOpen = true }
             } label: {
                 Label(tr("Ny etikett"), systemImage: "plus")
             } primaryAction: {
@@ -203,7 +203,7 @@ struct DesignActionRow: View {
             }
             .menuStyle(.borderedButton)
             .fixedSize()
-            .help(tr("Start på en tom etikett (⌘N). Pilen: start fra en matvare i biblioteket."))
+            .help(tr("Start på en tom etikett (⌘N). Pilen: start fra en etikett i biblioteket."))
         }
         .labelStyle(.titleAndIcon)
         .fixedSize(horizontal: false, vertical: true)

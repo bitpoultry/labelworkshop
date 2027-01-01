@@ -73,8 +73,13 @@ extension EditorStore {
         guard let name = Dialogs.askText(title: tr("Gi etiketten nytt navn"), message: message, value: item.displayName, confirm: tr("Endre navn")) else { return }
         library.renameItem(item.id, to: name)
         // Keep the canvas in step when the renamed label is the one being edited.
-        if item.id == editingItemID, item.isCustom, !hasUnsavedChanges, let doc = library.item(item.id)?.document {
-            showOnCanvas(doc, item: item.id)
+        if item.id == editingItemID, item.isCustom, let doc = library.item(item.id)?.document {
+            if hasUnsavedChanges {
+                // Unsaved changes stay on the canvas; only the name follows, so that Save keeps it.
+                renameOnCanvas(to: doc.title)
+            } else {
+                showOnCanvas(doc, item: item.id)
+            }
         }
     }
 

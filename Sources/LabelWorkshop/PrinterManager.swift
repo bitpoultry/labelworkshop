@@ -50,6 +50,11 @@ private final class Waiter {
 
     func wait(timeout: Double, label: String) async throws {
         try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            // Only one wait at a time: an earlier one that is still pending fails instead of hanging for ever.
+            if let pending = continuation {
+                continuation = nil
+                pending.resume(throwing: PrinterError.timeout(label))
+            }
             generation += 1
             let mine = generation
             continuation = c
@@ -385,6 +390,14 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     @MainActor
     func print(_ jobs: [PrintJob]) async throws {
         guard let device = selectedDevice else { throw PrinterError.noPrinterSelected }
+        // One print at a time, and never in the middle of the battery check: both write to the printer.
+        guard !isPrinting else { return }
+        var waited = 0.0
+        while isCheckingStatus, waited < 20 {
+            try await Task.sleep(nanoseconds: 200_000_000)
+            waited += 0.2
+        }
+        guard !isPrinting else { return }
         isPrinting = true
         progress = 0
         defer { isPrinting = false }

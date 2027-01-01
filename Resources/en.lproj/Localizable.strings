@@ -15,8 +15,8 @@
 "Slett element" = "Delete Element";
 "Midtstill vannrett" = "Center Horizontally";
 "Midtstill loddrett" = "Center Vertically";
-"Zoom ut" = "Zoom out";
-"Zoom inn" = "Zoom in";
+"Zoom ut" = "Zoom Out";
+"Zoom inn" = "Zoom In";
 "Skriv ut" = "Print";
 "Skrivehodet er 48 mm bredt – det røde feltet kan ikke skrives ut" = "The print head is 48 mm wide – the red area cannot be printed";
 
@@ -540,8 +540,8 @@
 "Ikke satt" = "Not set";
 "Denne etiketten er laget av en innebygd krydderetikett. Velger du en annen stil eller et annet språk, tegnes oppsettet på nytt (du blir spurt først hvis du har endret noe for hånd)." = "This label was made from a built-in spice label. Choosing another style or language redraws the layout (you are asked first if you have changed something by hand).";
 "Velg hvilken stil og hvilket språk denne etiketten hører til. Under Utskriftskø vises den da bare når filteret passer. «Ikke satt» betyr at den vises uansett filter. Selve designet blir ikke tegnet på nytt." = "Choose which style and language this label belongs to. In Print Queue it is then shown only when the filter matches. “Not set” means it is shown whatever the filter is. The design itself is not redrawn.";
-"Fra en matvare …" = "From a Food…";
-"Start på en tom etikett (⌘N). Pilen: start fra en matvare i biblioteket." = "Start a blank label (⌘N). The arrow: start from a food in the library.";
+"Fra en etikett i biblioteket …" = "From a Library Label…";
+"Start på en tom etikett (⌘N). Pilen: start fra en etikett i biblioteket." = "Start a blank label (⌘N). The arrow: start from a label in the library.";
 "%@ Utskriften ble stoppet etter %lld av %lld etiketter." = "%@ Printing stopped after %lld of %lld labels.";
 "Skriveren er for varm." = "The printer is too hot.";
 "Lokket er åpent." = "The cover is open.";
@@ -550,9 +550,9 @@
 "Batterinivået i skriveren. Klikk for å lese det på nytt." = "The printer's battery level. Click to read it again.";
 "Skriveren må være slått på og i nærheten." = "The printer must be switched on and nearby.";
 "Fastvare %@" = "Firmware %@";
-"Batteri" = "Battery";
+"Les batteri" = "Read Battery";
 "Utskriftskø" = "Print Queue";
-"Stiller skriveren inn på papirtypen …" = "Setting the printer to the paper type …";
+"Stiller skriveren inn på papirtypen …" = "Setting the printer to the paper type…";
 "Etikettype" = "Label type";
 "Gjennomsiktige etiketter har et merke på bærepapiret, hvite har mellomrom mellom etikettene. Med feil type mater skriveren feil. Valget huskes for hver papirstørrelse." = "Transparent labels have a mark on the liner, white ones have gaps between the labels. With the wrong type the printer feeds incorrectly. The choice is remembered for each paper size.";
 "Brukerveiledning" = "User Guide";

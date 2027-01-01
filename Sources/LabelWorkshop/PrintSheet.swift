@@ -18,8 +18,13 @@ struct PrintSheet: View {
 
     private var documents: [LabelDocument] { request.items.map(\.document) }
     private var usesSerial: Bool { documents.contains { $0.uses("nr") } }
-    private var dataRows: [[String: String]] {
-        useData && !store.data.rows.isEmpty ? store.data.rows : [[:]]
+    /// Imported rows only multiply labels that have a column from the file on them.
+    private func usesData(_ doc: LabelDocument) -> Bool {
+        store.data.columns.contains { doc.uses($0.lowercased()) }
+    }
+    private var anyUsesData: Bool { !store.data.rows.isEmpty && documents.contains(where: usesData) }
+    private func dataRows(for doc: LabelDocument) -> [[String: String]] {
+        useData && !store.data.rows.isEmpty && usesData(doc) ? store.data.rows : [[:]]
     }
 
     /// Every label that will be printed, with the placeholder values it gets.
@@ -27,7 +32,7 @@ struct PrintSheet: View {
         var out: [(LabelDocument, [String: String])] = []
         var serial = serialStart
         for item in items {
-            for row in dataRows {
+            for row in dataRows(for: item.document) {
                 for _ in 0..<(max(item.quantity, 1) * copies) {
                     out.append((item.document, Placeholders.standard(serial: String(serial)).merging(row) { _, r in r }))
                     serial += 1
@@ -88,6 +93,7 @@ struct PrintSheet: View {
                 Spacer()
                 Menu("Mer") {
                     Button("Testutskrift for kalibrering") { start([PrintItem(document: SpiceTemplates.calibration(for: current.size.paper))], copies: 1) }
+                        .disabled(printer.isPrinting || printer.selectedDevice == nil)
                     Button("Lagre forhåndsvisning som PNG …") { exportPreview() }
                     Button("Lagre rådata (.bin) …") { exportRaw() }
                 }
@@ -134,7 +140,7 @@ struct PrintSheet: View {
     /// (a rotated design lies turned on it). The built-in calibration is not shown: 0/0 means centred.
     private var preview: some View {
         VStack(spacing: 8) {
-            let values = Placeholders.standard(serial: String(serialStart)).merging(dataRows.first ?? [:]) { _, r in r }
+            let values = Placeholders.standard(serial: String(serialStart)).merging(dataRows(for: current).first ?? [:]) { _, r in r }
             let design = current.size
             let size = design.paper
             let continuous = size.media == .continuous
@@ -249,10 +255,6 @@ struct PrintSheet: View {
                 Spacer()
                 Button { printer.startScan() } label: { Image(systemName: "arrow.clockwise") }.help("Søk på nytt")
             }
-            if printer.devices.isEmpty {
-                Text("Ingen skrivere funnet ennå. Slå på M110 (Bluetooth) eller koble til med USB.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
             ScrollView {
                 VStack(spacing: 2) {
                     ForEach(printer.devices) { device in
@@ -277,9 +279,21 @@ struct PrintSheet: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity)
             .frame(height: 130)
             .padding(6)
             .background(RoundedRectangle(cornerRadius: 6).fill(Color.gray.opacity(0.1)))
+            .overlay {
+                if printer.devices.isEmpty {
+                    VStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text("Ingen skrivere funnet ennå. Slå på M110 (Bluetooth) eller koble til med USB.")
+                            .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
             HStack {
                 Text(printer.bluetoothMessage).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer()
@@ -302,7 +316,7 @@ struct PrintSheet: View {
                     Stepper(String(serialStart), value: $serialStart, in: 0...999_999)
                 }
             }
-            if !store.data.rows.isEmpty {
+            if anyUsesData {
                 GridRow {
                     Text("Data")
                     Toggle(trf("Én etikett per rad (%lld rader)", store.data.rows.count), isOn: $useData)
@@ -358,6 +372,7 @@ struct PrintSheet: View {
     }
 
     private func start(_ items: [PrintItem], copies: Int) {
+        guard !printer.isPrinting else { return }
         errorMessage = nil
         let list = jobs(for: items, copies: copies)
         let docs = items.map(\.document)
