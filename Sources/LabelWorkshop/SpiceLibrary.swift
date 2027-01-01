@@ -467,6 +467,12 @@ enum SpiceTemplates {
         let W = size.widthMM, H = size.heightMM
         let box = size.printableRect
         var frame = LabelElement(kind: .shape, x: box.minX + 1, y: box.minY + 1, width: box.width - 2, height: box.height - 2)
+        if size.shape == .round {
+            // A true circle, the same distance from the edge all the way round, so that an uneven gap
+            // can only come from the position of the print.
+            let side = min(box.width, box.height) - 2
+            frame = LabelElement(kind: .shape, x: (W - side) / 2, y: (H - side) / 2, width: side, height: side)
+        }
         frame.shape = size.shape == .round ? .ellipse : .rectangle
         frame.lineWidth = 0.3
         doc.elements.append(frame)

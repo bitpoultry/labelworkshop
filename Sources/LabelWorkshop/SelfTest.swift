@@ -276,6 +276,9 @@ enum SelfTest {
         check("a label that starts left of the head is left blank equally on both sides",
               PrintSettings().blankMarginMM(for: LabelCatalog.round50) == 0.375 && PrintSettings().blankMarginMM(for: LabelCatalog.standard) == nil
                   && bleedRow.first == 0 && bleedRow.last == 377, "ink \(bleedRow.first ?? -1)…\(bleedRow.last ?? -1)")
+        let ringDoc = SpiceTemplates.calibration(for: LabelCatalog.round50)
+        check("the calibration ring on a round label is a circle round its centre",
+              ringDoc.elements.first.map { $0.width == 45 && $0.height == 45 && $0.x == 1.5 && $0.y == 1.5 } == true)
         let mediaJob = M110Protocol.job(for: SpiceTemplates.calibration(for: LabelCatalog.standard), settings: PrintSettings())
         let stateProbe = PrinterManager()
         stateProbe.parseStatus([0x1a, 0x0c, 0x26])
